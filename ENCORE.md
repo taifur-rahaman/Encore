@@ -18,6 +18,8 @@ A YouTube music player for Windows and Android, built on [Metrolist](https://git
 - History starts at 2026-12-29 00:00 (`EncoreHistory`). Each app cleared older entries once; older YouTube plays are not brought back. Plays from the other device are added from the play log and marked PC, Phone or YouTube.
 - `EncoreCategories` sorts songs by artist, then albums, Singles & EPs and the rest. YouTube does not always say what a release is, so a release named after its only known song counts as a single.
 - Remote control is Metrolist's Device Connect. `EncoreRemote` adds the Pair card on Home, joining a playing device when this one is idle, and the other device's volume. Both need the same network and the same YouTube account, or both signed out.
+- One press moves the music (`EncoreRemote.move`): the pill on Home and in the full player, the devices button in the phone's mini player, the button in the PC's bottom bar, or a row in Connected devices. The device that gave the music away keeps following it. If the other device refuses, the music plays on here; after a lost connection it stays paused, because the other device may have started it.
+- A song heard partly on each device is two lines in the play logs. `joinMoved` counts them as one play.
 
 ## Data
 

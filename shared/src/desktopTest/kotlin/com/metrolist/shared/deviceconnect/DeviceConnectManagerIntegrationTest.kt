@@ -1763,6 +1763,75 @@ class DeviceConnectManagerIntegrationTest {
         }
 
     @Test
+    fun musicMovesToTheFollowingDeviceAndBackWhileBothStayInStep() =
+        runBlocking<Unit> {
+            val initial = playingState().copy(positionMs = 60_000L)
+            val leftPort = MemoryPlaybackPort(initial)
+            val rightPort = MemoryPlaybackPort(DcLocalPlaybackState())
+            val left = manager(Settings(MapSettings()), ::anonymousIdentity, LEFT_INFO)
+            val right = manager(Settings(MapSettings()), ::anonymousIdentity, RIGHT_INFO)
+            try {
+                left.remote.attach(leftPort)
+                right.remote.attach(rightPort)
+                pairAndAwaitPlaybackLink(left, right)
+                right.remote.discoverPlayback()
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) {
+                    left.remote.state.first { it.controllerIds == setOf(RIGHT_ID) }
+                    rightPort.state.first { it.queue == initial.queue && it.playing }
+                }
+
+                left.remote.transferTo(RIGHT_ID)
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) {
+                    right.remote.state.first { it.targetId == RIGHT_ID && it.controllerIds == setOf(LEFT_ID) }
+                    left.remote.state.first { it.targetId == RIGHT_ID }
+                    rightPort.audioOutputEnabled.first { it }
+                    rightPort.state.first { it.playing && it.positionMs in 55_000L..75_000L }
+                }
+                assertFalse(leftPort.audioOutputEnabled.value)
+
+                assertTrue(left.remote.intercept(DcPlaybackCommand(DcPlaybackAction.PAUSE)))
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { rightPort.state.first { !it.playing } }
+                assertTrue(right.remote.intercept(DcPlaybackCommand(DcPlaybackAction.PLAY)))
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { leftPort.state.first { it.playing } }
+
+                left.remote.transferTo(LEFT_ID)
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) {
+                    leftPort.audioOutputEnabled.first { it }
+                    leftPort.state.first { it.playing && it.positionMs in 55_000L..90_000L }
+                    // The other device follows along again without being asked.
+                    left.remote.state.first { it.targetId == LEFT_ID && it.controllerIds == setOf(RIGHT_ID) }
+                    rightPort.audioOutputEnabled.first { !it }
+                }
+            } finally {
+                release(left, right)
+            }
+        }
+
+    @Test
+    fun musicPlaysOnHereWhenTheOtherDeviceRefusesIt() =
+        runBlocking<Unit> {
+            val leftPort = MemoryPlaybackPort(playingState())
+            val rightPort = MemoryPlaybackPort(DcLocalPlaybackState())
+            val left = manager(Settings(MapSettings()), ::anonymousIdentity, LEFT_INFO)
+            val right = manager(Settings(MapSettings()), ::anonymousIdentity, RIGHT_INFO)
+            try {
+                left.remote.attach(leftPort)
+                right.remote.attach(rightPort)
+                pairAndAwaitPlaybackLink(left, right)
+                right.remote.transferBlocked = { true }
+                left.remote.transferTo(RIGHT_ID)
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { left.remote.state.first { it.error != null && it.sessionId == null } }
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { leftPort.state.first { it.playing } }
+                delay(300.milliseconds)
+                assertTrue(leftPort.state.value.playing)
+                assertTrue(leftPort.audioOutputEnabled.value)
+                assertFalse(rightPort.state.value.playing)
+            } finally {
+                release(left, right)
+            }
+        }
+
+    @Test
     fun aSkipFromTheControllerIsMarkedOnTheDeviceThatPlays() =
         runBlocking<Unit> {
             val reasons = MutableStateFlow(emptyList<PlayReason>())

@@ -58,6 +58,7 @@ import com.metrolist.shared.generated.resources.device_connect_default_device_de
 import com.metrolist.shared.generated.resources.device_connect_enable
 import com.metrolist.shared.generated.resources.device_connect_grant_permission
 import com.metrolist.shared.generated.resources.device_connect_pair_hint
+import com.metrolist.shared.generated.resources.device_connect_this_device_label
 import com.metrolist.shared.generated.resources.disconnect_cast
 import com.metrolist.shared.generated.resources.listen_together_connected
 import com.metrolist.shared.generated.resources.no_compatible_devices
@@ -160,14 +161,20 @@ fun ConnectedDevicesContent(
                             onClick = EncoreRemote::leave,
                         )
                         OtherDeviceVolume(Modifier.padding(horizontal = 16.dp))
-                        TextButton(onClick = { deviceState?.localDeviceId?.let(onTransferTo) }, shapes = ButtonDefaults.shapes()) {
-                            Text("Move the music to this device")
-                        }
                     }
                 }
             }
             DeviceSectionTitle(stringResource(Res.string.available_devices))
-            if (availableCast.isEmpty() && availablePeers.isEmpty()) {
+            if (activePeer != null) {
+                ConnectedDeviceRow(
+                    name = stringResource(Res.string.device_connect_this_device_label),
+                    subtitle = "Tap to play here",
+                    icon = MetrolistIcons.Outlined.Devices,
+                    index = 0,
+                    count = 1,
+                    onClick = { deviceState?.localDeviceId?.let(EncoreRemote::moveTo) },
+                )
+            } else if (availableCast.isEmpty() && availablePeers.isEmpty()) {
                 Text(
                     stringResource(Res.string.no_other_devices_nearby),
                     style = MaterialTheme.typography.bodyMedium,
@@ -189,17 +196,20 @@ fun ConnectedDevicesContent(
                         )
                     }
                     availablePeers.forEachIndexed { index, peer ->
+                        val follows = peer.id in syncState.controllerIds
                         ConnectedDeviceRow(
                             peer.name,
-                            "Tap to control it from here",
+                            if (follows) "Tap to play there" else "Tap to control it from here",
                             MetrolistIcons.Outlined.Devices,
                             index + availableCast.size,
                             count,
                             enabled = !castState.isConnected && castState.status != CastConnectionStatus.CONNECTING,
-                            onClick = { EncoreRemote.control(peer.id) },
+                            onClick = { if (follows) EncoreRemote.moveTo(peer.id) else EncoreRemote.control(peer.id) },
                         )
-                        TextButton(onClick = { onTransferTo(peer.id) }, shapes = ButtonDefaults.shapes()) {
-                            Text("Play this device's music on ${peer.name}")
+                        if (!follows && activePeer == null) {
+                            TextButton(onClick = { EncoreRemote.moveTo(peer.id) }, shapes = ButtonDefaults.shapes()) {
+                                Text("Play this device's music on ${peer.name}")
+                            }
                         }
                     }
                 }

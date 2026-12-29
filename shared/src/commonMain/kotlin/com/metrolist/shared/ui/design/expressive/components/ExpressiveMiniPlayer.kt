@@ -96,7 +96,9 @@ import com.metrolist.shared.ui.components.currentSongArtworkShape
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.components.rememberTrackMarquee
+import com.metrolist.shared.ui.encore.moveLabel
 import com.metrolist.shared.ui.encore.withDevice
+import com.metrolist.shared.encore.EncoreRemote
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -332,6 +334,20 @@ fun ExpressiveMiniPlayer(
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                         modifier = marquee,
+                    )
+                }
+                moveLabel()?.let { label ->
+                    Spacer(Modifier.width(4.dp))
+                    ExpressiveMiniButton(
+                        icon = MetrolistIcons.Outlined.Devices,
+                        description = label,
+                        background = Color.Transparent,
+                        tint = onContainer,
+                        enabled = true,
+                        onClick = {
+                            haptics.perform(HapticEvent.PRESS)
+                            EncoreRemote.move()
+                        },
                     )
                 }
                 if (buttons.isNotEmpty()) {

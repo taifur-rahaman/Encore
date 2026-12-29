@@ -58,6 +58,9 @@ class DeviceConnectRemote(
     val sessionPlaying: Boolean? get() = canonical?.takeIf { it.sessionId == state.value.sessionId }?.playback?.playing
     val sessionVolume: Float? get() = canonical?.takeIf { it.sessionId == state.value.sessionId }?.playback?.volume
     val queueRevision: Long? get() = canonical?.queueRevision
+
+    /** The other device has answered, so what is shown here is really its music. */
+    val confirmed: Boolean get() = isFollowing && awaitingTarget == null
     val trackRevision: Long? get() = canonical?.trackRevision
 
     @Volatile var transferBlocked: () -> Boolean = { false }
@@ -289,6 +292,18 @@ class DeviceConnectRemote(
 
     // What this device had loaded before it began to mirror another one.
     private var ownPlayback: DcLocalPlaybackState? = null
+
+    // Music on its way to another device. It plays on here if that device refuses it. After a lost connection or no
+    // answer it stays paused, because the other device may have started it.
+    private var leaving: DcLocalPlaybackState? = null
+
+    private suspend fun keepPlayingHere() {
+        val own = leaving ?: return
+        leaving = null
+        val playback = port ?: return
+        val snapshot = DcPlaybackSnapshot(newId(), 1L, 1L, 1L, own, monotonicClockMs(), newId())
+        playback.apply(snapshot, own.positionMs) { port === playback && !isActive }
+    }
 
     private suspend fun restoreOwnQueue() {
         val own = ownPlayback ?: return
@@ -537,7 +552,9 @@ class DeviceConnectRemote(
             )
         if (!fitsTransport(DcSyncMessageType.TRANSFER, snapshot)) return fail(DcSyncError.TOO_LARGE)
         previousTarget?.let { val _ = send(it, DcSyncMessage(DcSyncMessageType.RELEASE, sessionId = state.value.sessionId, pause = true)) }
+        val playedHere = !isFollowing
         beginControlling(deviceId, session, snapshot)
+        leaving = local.takeIf { playedHere && it.playing }
         if (!send(deviceId, DcSyncMessage(DcSyncMessageType.TRANSFER, sessionId = session, snapshot = snapshot))) {
             abortControlling(DcSyncError.UNAVAILABLE)
         }
@@ -603,7 +620,10 @@ class DeviceConnectRemote(
             scope.launch {
                 delay(transferTimeoutMs.milliseconds)
                 enqueue {
-                    if (awaitingTarget == deviceId && pendingGeneration == generation) abortControlling(DcSyncError.UNAVAILABLE)
+                    if (awaitingTarget == deviceId && pendingGeneration == generation) {
+                        leaving = null
+                        abortControlling(DcSyncError.UNAVAILABLE)
+                    }
                 }
             }
     }
@@ -626,8 +646,14 @@ class DeviceConnectRemote(
             val current = state.value
             current.targetId?.let { send(it, DcSyncMessage(DcSyncMessageType.RELEASE, sessionId = confirmedPullSessionId, pause = true)) }
         }
-        endSession(pause = true, error = error)
-        restoreOwnQueue()
+        val back = leaving
+        endSession(pause = back == null, error = error)
+        if (back != null) {
+            leaving = back
+            keepPlayingHere()
+        } else {
+            restoreOwnQueue()
+        }
     }
 
     private suspend fun receiveState(
@@ -659,6 +685,7 @@ class DeviceConnectRemote(
             }
         }
         clearPending()
+        leaving = null
         canonical = snapshot
         controllerAnchorMs = monotonicClockMs()
         _state.value =
@@ -869,6 +896,12 @@ class DeviceConnectRemote(
         controllers -= peerId
         controllers.toList().forEach { val _ = send(it, DcSyncMessage(DcSyncMessageType.RELEASE, sessionId = current.sessionId)) }
         endSession(pause = true)
+        // Follow the music to where it went, so both devices keep showing and controlling the same song.
+        val _ =
+            scope.launch {
+                delay(REJOIN_DELAY_MS.milliseconds)
+                discoverPlayback()
+            }
     }
 
     private suspend fun handleRelease(
@@ -1520,6 +1553,7 @@ class DeviceConnectRemote(
             port?.setAudioOutputEnabled(true)
         } finally {
             canonical = null
+            leaving = null
             wireQueueCache.clear()
             controllers.clear()
             lastEndedTrack = -1L
@@ -1532,4 +1566,5 @@ class DeviceConnectRemote(
 private const val DEVICE_CONNECT_TRANSFER_TIMEOUT_MS = 10_000L
 private const val CLOCK_CORRECTION_INTERVAL_MS = 10_000L
 private const val APPLY_RETRY_DELAY_MS = 3_000L
+private const val REJOIN_DELAY_MS = 2_000L
 private const val TARGET_REANCHOR_TOLERANCE_MS = 300L

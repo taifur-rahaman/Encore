@@ -139,6 +139,7 @@ import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.components.sliders.MetroProgressTransitionState
 import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
+import com.metrolist.shared.ui.encore.MoveMusic
 import com.metrolist.shared.ui.encore.withDevice
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.CursorContextMenuState
@@ -789,6 +790,7 @@ fun StandardBottomPlayer(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.End,
                     ) {
+                        MoveMusic(Modifier.padding(end = 8.dp), iconOnly = !isWide)
                         DesktopPlayerConnectedButtonGroup(
                             onQueueClick = UiState::togglePersistentPlayerDrawer,
                             onLyricsClick = {

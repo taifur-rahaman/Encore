@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,33 +39,94 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-/** Says that the music is on another device, with the way back beside it. Nothing while it plays here. */
+/**
+ * Where the music plays, with the button that moves it: "Play here" while another device plays, "Play on ..." while
+ * another device follows along. Nothing without a second device.
+ */
 @Composable
 fun PlayingOn(modifier: Modifier = Modifier) {
     val link by EncoreRemote.link.collectAsState()
-    val name = link?.name ?: return
+    val follower by EncoreRemote.follower.collectAsState()
+    val notice by EncoreRemote.notice.collectAsState()
     val volume by EncoreRemote.volumeShown.collectAsState()
+    val other = link
+    val next = follower
+    val words =
+        notice ?: when {
+            other != null -> volume?.let { "Volume ${(it * 100).roundToInt()}% on ${other.name}" } ?: "Playing on ${other.name}"
+            next != null -> "Play on ${next.name}"
+            else -> return
+        }
+    val movable = notice == null && (other != null || next != null)
     Row(
-        modifier.clip(RoundedCornerShape(20.dp)).background(EncoreColors.Raised).padding(start = 14.dp),
+        modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(EncoreColors.Raised)
+            .clickable(enabled = movable, role = Role.Button, onClickLabel = "Move the music", onClick = EncoreRemote::move)
+            .heightIn(min = 40.dp)
+            .padding(start = 14.dp, end = if (movable && other != null) 4.dp else 14.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(MetrolistIcons.Outlined.Devices, null, Modifier.size(18.dp), tint = EncoreColors.Ink)
         Text(
-            volume?.let { "Volume ${(it * 100).roundToInt()}% on $name" } ?: "Playing on $name",
+            words,
             style = MaterialTheme.typography.labelLarge,
             color = EncoreColors.Ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
-        Text(
-            "Disconnect",
-            style = MaterialTheme.typography.labelLarge,
-            color = EncoreColors.Soft,
-            maxLines = 1,
-            modifier = Modifier.clickable(onClick = EncoreRemote::leave).heightIn(min = 40.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-        )
+        if (movable && other != null) {
+            Text(
+                "Play here",
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.Black,
+                maxLines = 1,
+                modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White).padding(horizontal = 12.dp, vertical = 7.dp),
+            )
+        }
+    }
+}
+
+/** What [EncoreRemote.move] would do now, in words, or null when there is no second device. */
+@Composable
+fun moveLabel(): String? {
+    val link by EncoreRemote.link.collectAsState()
+    val follower by EncoreRemote.follower.collectAsState()
+    return if (link != null) "Play here" else follower?.let { "Play on ${it.name}" }
+}
+
+/** The same button for the bar at the bottom of the PC window. */
+@Composable
+fun MoveMusic(
+    modifier: Modifier = Modifier,
+    iconOnly: Boolean = false,
+) {
+    val notice by EncoreRemote.notice.collectAsState()
+    val label = moveLabel()
+    val words = notice ?: label ?: return
+    Row(
+        modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(EncoreColors.Raised)
+            .clickable(enabled = notice == null, role = Role.Button, onClick = EncoreRemote::move)
+            .heightIn(min = 36.dp)
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(MetrolistIcons.Outlined.Devices, words, Modifier.size(18.dp), tint = EncoreColors.Ink)
+        if (!iconOnly) {
+            Text(
+                words,
+                style = MaterialTheme.typography.labelLarge,
+                color = EncoreColors.Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 150.dp),
+            )
+        }
     }
 }
 

@@ -11,7 +11,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** One device controlling the other, on top of Metrolist's Device Connect. */
 object EncoreRemote {
@@ -30,6 +32,11 @@ object EncoreRemote {
     )
 
     val link = MutableStateFlow<Link?>(null)
+    /** The other device that shows and controls the music playing here. */
+    val follower = MutableStateFlow<Link?>(null)
+
+    /** Said for a few seconds when the music could not be moved. */
+    val notice = MutableStateFlow<String?>(null)
     val nearby = MutableStateFlow<Nearby?>(null)
     private val dismissed = MutableStateFlow(Settings.shared.encorePairingDismissed)
     /** Newer Android versions ask before an app may see the home network. */
@@ -48,11 +55,10 @@ object EncoreRemote {
         scope.launch {
             combine(manager.state, manager.remote.state, dismissed) { state, remote, no ->
                 needsPermission.value = state.requiresPermission
-                val target = remote.targetId?.takeIf { remote.sessionId != null && it != state.localDeviceId }
-                link.value =
-                    target?.let { id ->
-                        Link(id, state.peers.firstOrNull { it.id == id }?.name ?: state.pairedDevices.firstOrNull { it.deviceId == id }?.deviceName ?: "your other device")
-                    }
+                fun named(id: String) =
+                    Link(id, state.peers.firstOrNull { it.id == id }?.name ?: state.pairedDevices.firstOrNull { it.deviceId == id }?.deviceName ?: "your other device")
+                link.value = remote.targetId?.takeIf { remote.sessionId != null && it != state.localDeviceId }?.let(::named)
+                follower.value = remote.controllerIds.minOrNull()?.takeIf { link.value == null }?.let(::named)
                 val paired = state.pairedDevices.mapTo(hashSetOf()) { it.deviceId }
                 nearby.value =
                     state.peers
@@ -100,9 +106,46 @@ object EncoreRemote {
     /** Controls what the other device is playing, without touching its queue. */
     fun control(id: String) = manager?.remote?.control(id) ?: Unit
 
+    private var move: Job? = null
+
+    /** Moves the music with one press: here when it plays elsewhere, otherwise to the device that follows along. */
+    fun move() {
+        val from = link.value
+        val to = follower.value
+        if (from != null) manager?.state?.value?.localDeviceId?.let(::moveTo) else if (to != null) moveTo(to.id)
+    }
+
+    /** Moves the music to [id], which may be this device, and says so if that fails. */
+    fun moveTo(id: String) {
+        val manager = manager ?: return
+        if (move?.isActive == true) return
+        val here = id == manager.state.value.localDeviceId
+        val name = if (here) "this device" else manager.state.value.peers.firstOrNull { it.id == id }?.name ?: "your other device"
+        notice.value = null
+        manager.remote.transferTo(id)
+        move =
+            scope?.launch {
+                delay(300)
+                val failed =
+                    if (here) {
+                        withTimeoutOrNull(MOVE_TIMEOUT_MS) { manager.remote.state.first { it.sessionId == null } } == null
+                    } else {
+                        // A device that refuses or never answers ends the session again.
+                        withTimeoutOrNull(MOVE_TIMEOUT_MS) { manager.remote.state.first { it.targetId != id || it.sessionId == null || manager.remote.confirmed } }
+                        manager.remote.state.value.targetId != id
+                    }
+                if (failed) {
+                    notice.value = "Couldn't move the music to $name"
+                    delay(5_000)
+                    notice.value = null
+                }
+            }
+    }
+
     /** Stops controlling. The other device plays on. */
     fun leave() = manager?.remote?.leave() ?: Unit
 
+    private const val MOVE_TIMEOUT_MS = 12_000L
     private val CONNECTING = setOf(DeviceConnectManager.PeerState.CONNECTING, DeviceConnectManager.PeerState.HANDSHAKING)
     private val REFUSED = setOf(DeviceConnectManager.PeerState.ACCOUNT_MISMATCH, DeviceConnectManager.PeerState.ACCOUNT_UNRESOLVED)
 

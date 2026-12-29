@@ -60,8 +60,8 @@ class EncoreLog(
                     override fun finished(record: PlayRecord) =
                         onDisk {
                             log.finished(record)
-                            // The screens get the new play at once; a full read follows only when another device sent something.
-                            EncoreStore.plays.value = EncoreStore.plays.value + record
+                            // Read in full: a song that comes back from another device can only be joined from its separate parts.
+                            EncoreStore.plays.value = kept()
                             // The app may be gone before the next round.
                             if (record.endReason == PlayReason.CLOSED || record.endReason == PlayReason.STOPPED) sync()
                         }
@@ -86,7 +86,7 @@ class EncoreLog(
         disk.scheduleWithFixedDelay({ runCatching(::sync) }, 0, 60, TimeUnit.SECONDS)
     }
 
-    private fun kept() = log.all().filter { it.start >= HISTORY_START }
+    private fun kept() = joinMoved(log.all().filter { it.start >= HISTORY_START })
 
     fun syncSoon() =
         onDisk {
