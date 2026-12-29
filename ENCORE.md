@@ -13,6 +13,12 @@ A YouTube music player for Windows and Android, built on [Metrolist](https://git
 - `desktopApp/.../desktop/encore/EncorePlays.kt` and `androidApp/.../android/encore/AndroidPlays.kt`: where each platform keeps and trades its log.
 - Everything else is Metrolist with small hooks. Package names are unchanged so upstream fixes merge cleanly.
 
+## History, categories and remote control
+
+- History starts at 2026-12-29 00:00 (`EncoreHistory`). Each app cleared older entries once; older YouTube plays are not brought back. Plays from the other device are added from the play log and marked PC, Phone or YouTube.
+- `EncoreCategories` sorts songs by artist, then albums, Singles & EPs and the rest. YouTube does not always say what a release is, so a release named after its only known song counts as a single.
+- Remote control is Metrolist's Device Connect. `EncoreRemote` adds the Pair card on Home, joining a playing device when this one is idle, and the other device's volume. Both need the same network and the same YouTube account, or both signed out.
+
 ## Data
 
 One JSON line per play, one file per device per month: `plays-<device>-<year>-<month>.jsonl`. A device writes only its own files.
