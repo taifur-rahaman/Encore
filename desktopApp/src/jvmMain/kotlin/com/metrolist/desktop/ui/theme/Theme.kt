@@ -22,6 +22,7 @@ import com.metrolist.desktop.utils.MatugenColors
 import com.metrolist.shared.settings.FontOption
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.theme.MetrolistTypography
+import com.metrolist.shared.ui.encore.encoreTypography
 import com.metrolist.shared.ui.theme.currentAppLocaleList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -56,6 +57,7 @@ fun AppTypography(): Typography {
     val sharedTypography = MetrolistTypography(localeList)
     val systemFamily = sharedTypography.bodyLarge.fontFamily ?: FontFamily.Default
     val family = appFontFamily(systemFamily, localeList[0].toLanguageTag())
+    if (Settings.shared.appFont == FontOption.SYSTEM) return encoreTypography(sharedTypography)
     return remember(sharedTypography, family) {
         Typography(
             fontFamily = family,

@@ -59,6 +59,7 @@ import com.metrolist.shared.generated.resources.close_fullscreen_player
 import com.metrolist.shared.generated.resources.copy
 import com.metrolist.shared.generated.resources.local
 import com.metrolist.shared.generated.resources.lyrics_auto_scroll_btn
+import com.metrolist.shared.encore.EncoreLyrics
 import com.metrolist.shared.generated.resources.lyrics_provided_by
 import com.metrolist.shared.generated.resources.lyrics_share_filename
 import com.metrolist.shared.generated.resources.lyrics_share_save_image
@@ -362,7 +363,7 @@ internal fun DesktopLyricsContent(
             noLyricsText = stringResource(Res.string.no_lyrics_for_this_track),
             translationProgress = if (isMatchingTrack) LyricsState.translationProgress else LyricsTranslationProgress(),
             autoScrollText = stringResource(Res.string.lyrics_auto_scroll_btn),
-            lyricsProvidedBy = { provider -> String.format(lyricsProvidedByFmt, provider) },
+            lyricsProvidedBy = { provider -> EncoreLyrics.credit(provider, String.format(lyricsProvidedByFmt, provider)) },
             providerUrl =
                 if (isMatchingTrack) {
                     lyricsProviderUrl(LyricsState.currentLyricsProvider, lyricsDoc?.meta?.sourceId, lyricsDoc?.meta?.lyricSource)

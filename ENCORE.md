@@ -1,0 +1,55 @@
+# Encore
+
+A YouTube music player for Windows and Android, built on [Metrolist](https://github.com/MetrolistGroup/Metrolist) 14.2.1 (GPL-3.0, so Encore is too).
+
+## What is ours
+
+- `shared/src/commonMain/.../shared/encore`: play records, `EncoreStats` (every number on screen), `EncoreStore` (what screens read), `EncoreLoop`, `EncoreDiscover` (Smart shuffle, On repeat, artist mixes, new releases).
+- `shared/src/jvmSharedMain/.../shared/encore`: `PlayRecorder` (player signals to plays), `PlayLog` (files and merging), `EncoreLog` (disk thread, sync, YouTube history).
+- `shared/src/commonMain/.../shared/ui/encore`: stats page, song panel, artist panels, Home (`encoreHome`: tiles, spotlight, mixes), player controls, lettering.
+- Artist pages: `ArtistBio` finds the Wikipedia article (it must name one of their songs) and `LastFmArtistCache` keeps the longest bio. Last.fm's blank pictures are listed in `LastFM.kt`.
+- Background: on Windows closing hides to the tray; on Android swiping away keeps playing, and `AndroidBackground` asks for the battery exemption.
+- Home follows TIDAL: `HomeContent` hands its shelves to `encoreHome`, so YouTube's picks fill what the play log cannot. Speed Dial shows as the tiles at the top.
+- `desktopApp/.../desktop/encore/EncorePlays.kt` and `androidApp/.../android/encore/AndroidPlays.kt`: where each platform keeps and trades its log.
+- Everything else is Metrolist with small hooks. Package names are unchanged so upstream fixes merge cleanly.
+
+## Data
+
+One JSON line per play, one file per device per month: `plays-<device>-<year>-<month>.jsonl`. A device writes only its own files.
+
+- PC: `~/.local/share/encore/plays`, traded through `~/Share/Encore` (`ENCORE_SYNC_DIR` overrides it; always set it in test runs).
+- Phone: app storage, traded through the folder behind the Connect card on Home. Android's picker opens at `Share/Encore`; picking `Share` works too.
+- `device-<device>.json` says a device is there (rewritten every 10 minutes while Encore is open). `lyrics-<device>.jsonl` holds lyrics the PC wrote.
+- Likes and playlists are not in the folder: each app syncs them with the signed-in YouTube account.
+- YouTube history gives a day and nothing else. It is counted separately and never mixed into hours, minutes or skips.
+
+## Lyrics written by the PC
+
+`lyrics-writer/` is a Python program that listens to a Bangla song and writes timed lyrics; its README has the method, accuracy and install. `desktop/encore/LyricsWriter.kt` runs it for songs played lately on any device when `LyricsRepository` finds nothing. The result lives in `EncoreLyrics`, outside the lyrics table, so a source that gets the song later wins. What was tried is in `plays/lyrics/outcomes.json`, the last run in `last-run.log`. It waits while the graphics card is busy and only runs while Encore is open.
+
+## Building
+
+Keep the project in a path without spaces. Use JDK 25 and the SDK named in `local.properties`.
+
+- Tests: `gradlew :shared:desktopTest --tests "com.metrolist.shared.encore.*"`
+- PC: `gradlew :desktopApp:createReleaseDistributable`
+- PC sign-in needs `metro-wv2-helper.exe`, which Gradle does not build. Without it YouTube sign-in cannot open. With `~/android-build/dotnet/dotnet.exe`, in `metro-wv2-helper`: `dotnet publish metro-wv2-helper.csproj -c Release -r win-x64 --self-contained true -o ../desktopApp/src/desktopMain/resources/windows -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:PublishReadyToRun=true`, then build the PC app. It is kept out of git (130 MB). Check that the installed app has it in `app/resources`.
+- Phone: load `~/.config/encore/signing.env`, then `gradlew :androidApp:assembleFossRelease`
+
+- Give Gradle 6 GB (`-Dorg.gradle.jvmargs="-Xmx6g ..."`): 4 GB runs out while compiling. `-PencoreDist=encore-dist` builds the PC app beside a running copy.
+- Install: copy the `Encore` folder to `%LOCALAPPDATA%/Programs/Encore` (close Encore first) and start it once. The first start of a new build is slow (30 seconds or more) because it builds a start-up cache; later ones take about 4 seconds.
+
+The signing key is in `~/.config/encore`. Without it, updates cannot install over the phone app: keep a backup.
+
+Metrolist's updater is off in both apps because it would replace Encore.
+
+## The look (from 2026-12-29)
+
+The listener asked for simple and elegant, like [Prism](https://github.com/Yigder/Prism) (GPL-3.0), so the look follows it.
+The line icons (`EncoreGlyphs.kt`) and the split-light colours are Prism's. The typeface is Outfit (SIL OFL, `licenses/OUTFIT-OFL.txt`).
+
+- `EncoreControls.kt` holds the shared pieces: Play disc, transport row, glass capsule, split-light line.
+- `encoreTypography` is thin at large sizes and never under 400 below 21 sp.
+- Colour comes from the cover behind the player and from the split light. Everything else stays neutral.
+- Nothing moves by itself while music plays.
+- `encoreNeutral` in `CommonTheme.kt` holds the fixed greys. Give any new container colour there a dark value, or it turns pale.

@@ -7,4 +7,4 @@ package com.metrolist.desktop.constants
 
 import androidx.compose.ui.unit.dp
 
-val BottomPlayerHeight = 72.dp
+val BottomPlayerHeight = 88.dp

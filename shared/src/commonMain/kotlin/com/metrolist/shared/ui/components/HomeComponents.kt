@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -88,8 +89,9 @@ fun SectionTitle(
     onPlayAllClick: (() -> Unit)? = null,
     onShuffleClick: (() -> Unit)? = null,
     isWide: Boolean = false,
+    style: TextStyle? = null,
 ) {
-    val titleStyle = if (isWide) MaterialTheme.typography.headlineMediumEmphasized else MaterialTheme.typography.headlineSmallEmphasized
+    val titleStyle = style ?: if (isWide) MaterialTheme.typography.headlineMediumEmphasized else MaterialTheme.typography.headlineSmallEmphasized
     val rowHeight = if (isWide || label != null) 60.dp else 50.dp
 
     Row(
@@ -218,7 +220,7 @@ private fun SectionActionButton(
                 Icon(
                     imageVector = icon,
                     contentDescription = contentDescription,
-                    tint = MaterialTheme.colorScheme.onPrimary,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(iconSize),
                 )
             }
@@ -227,7 +229,7 @@ private fun SectionActionButton(
             Surface(
                 modifier = surfaceSize,
                 shape = RoundedCornerShape(100.dp),
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
                 onClick = onClick,
                 content = content,
             )
@@ -235,7 +237,7 @@ private fun SectionActionButton(
             Surface(
                 modifier = surfaceSize,
                 shape = RoundedCornerShape(100.dp),
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
                 content = content,
             )
         }

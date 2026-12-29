@@ -13,6 +13,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.media3.common.Player
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.deviceconnect.toDeviceConnectRepeatMode
+import com.metrolist.android.encore.AndroidPlays
 import com.metrolist.android.listentogether.AndroidListenTogetherManager
 import com.metrolist.android.models.restorePlayerState
 import com.metrolist.shared.api.PlaylistPage
@@ -22,6 +23,7 @@ import com.metrolist.shared.deviceconnect.DcPlaybackAction
 import com.metrolist.shared.deviceconnect.DcPlaybackCommand
 import com.metrolist.shared.deviceconnect.DcSyncError
 import com.metrolist.shared.deviceconnect.DeviceConnectManager
+import com.metrolist.shared.encore.PlayReason
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.error_unknown
 import com.metrolist.shared.generated.resources.playlist_unavailable
@@ -210,6 +212,7 @@ class PlayerConnection(
 
     internal fun reserveExplicitPlaybackGeneration(): Long {
         val generation = PlaybackSelections.select()
+        AndroidPlays.recorder.hint(PlayReason.PICKED)
         playlistRequestJob?.cancel()
         playlistRequestJob = null
         return generation
@@ -1441,6 +1444,12 @@ class PlayerConnection(
             val player = musicService?.player ?: return@playWhenConnected
             if (expectedSongId != null && player.currentSong.value?.id != expectedSongId) return@playWhenConnected
             podcastPresses.reset()
+            // Later in a song, "previous" only restarts it, which is a seek.
+            if (forward) {
+                AndroidPlays.recorder.hint(PlayReason.NEXT)
+            } else if (player.getRealtimePositionMs() <= 3_000L) {
+                AndroidPlays.recorder.hint(PlayReason.PREVIOUS)
+            }
             if (!forward) {
                 skipPreviousTrack()
             } else if (!AndroidDeviceConnect.intercept(DcPlaybackCommand(DcPlaybackAction.NEXT))) {
@@ -1535,6 +1544,7 @@ class PlayerConnection(
         val player = musicService?.player ?: return
         if (player.queueSnapshot() != expectedQueue) return
         PlaybackSelections.select()
+        AndroidPlays.recorder.hint(PlayReason.PICKED)
         if (AndroidDeviceConnect.intercept(
                 DcPlaybackCommand(DcPlaybackAction.SELECT, index = index, toIndex = toIndex),
                 expectedQueue = expectedQueue,
@@ -1559,6 +1569,7 @@ class PlayerConnection(
         val targetIndex = if (updatedSong != null) state.currentIndex + 1 else index
         val expectedQueue = player.queueSnapshot()
         PlaybackSelections.select()
+        AndroidPlays.recorder.hint(PlayReason.PICKED)
         if (AndroidDeviceConnect.intercept(
                 DcPlaybackCommand(
                     DcPlaybackAction.SELECT,

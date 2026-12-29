@@ -1,0 +1,6 @@
+av==19.1.0
+ctranslate2==4.9.5
+demucs==4.1.0
+faster-whisper==1.2.1
+numpy==2.5.5
+soundfile==0.14.0

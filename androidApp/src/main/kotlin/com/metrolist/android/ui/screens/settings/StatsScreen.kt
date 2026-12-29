@@ -1,6 +1,7 @@
 package com.metrolist.android.ui.screens.settings
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -43,6 +44,7 @@ import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.isLikedAsState
+import com.metrolist.shared.ui.encore.EncoreStatsScreen
 import com.metrolist.shared.ui.menu.MediaMenuPlaybackActions
 import com.metrolist.shared.ui.menu.loadMediaItemSongs
 import com.metrolist.shared.ui.playback.LocalPlaybackController
@@ -92,6 +94,15 @@ fun StatsScreen(
     onOpenArtist: (String) -> Unit,
     viewModel: StatsViewModel = koinViewModel(),
 ) {
+    var classic by rememberSaveable { mutableStateOf(false) }
+    if (!classic) {
+        EncoreStatsScreen(
+            bottomPadding = LocalMiniPlayerBottomInset.current,
+            onOpenClassic = { classic = true },
+        )
+        return
+    }
+    BackHandler { classic = false }
     val context = LocalContext.current
     val shareLabel = stringResource(Res.string.share)
     var showWrapped by rememberSaveable { mutableStateOf(false) }
@@ -135,7 +146,7 @@ fun StatsScreen(
         onItemClick = rememberStatisticsItemClick(uiState, playItem, onOpenAlbum, onOpenArtist, itemJob),
         onPlayItem = playItem,
         onItemMenu = openItemMenu,
-        onNavigateBack = onNavigateBack,
+        onNavigateBack = { classic = false },
         bottomContentPadding = LocalMiniPlayerBottomInset.current,
         onOpenWrapped = { showWrapped = true },
     )

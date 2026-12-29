@@ -2,6 +2,8 @@
 
 package com.metrolist.android.ui
 
+import androidx.compose.runtime.DisposableEffect
+import com.metrolist.shared.encore.EncoreStore
 import android.app.SearchManager
 import android.content.Intent
 import android.content.res.Configuration
@@ -475,7 +477,8 @@ fun MetrolistApp(
             .takeIf { songArtworkColorsEnabled }
     MetrolistTheme(
         darkTheme = darkTheme,
-        dynamicColor = materialYouEnabled && hasDynamicColorSdk && artworkSeedColor == null,
+        // Between songs Encore wears its own colour; the system palette is for those who turn cover colours off.
+        dynamicColor = materialYouEnabled && hasDynamicColorSdk && !songArtworkColorsEnabled,
         themeColor =
             resolveThemeSeedColor(
                 materialYouEnabled = materialYouEnabled,
@@ -496,7 +499,7 @@ fun MetrolistApp(
             onRejectPairing = AndroidDeviceConnect.manager::rejectPairing,
         )
         val initialStartRoute = remember { resolveAndPersistStartupScreen() }
-        val topLevelRoutes = remember { setOf(Screen.Home, Screen.Search, Screen.Library, Screen.EasterEgg) }
+        val topLevelRoutes = remember { setOf(Screen.Home, Screen.Search, Screen.Library, Screen.Statistics, Screen.EasterEgg) }
         val navigationState =
             key(navigationSaveKey) {
                 rememberNavigationState(
@@ -1161,6 +1164,17 @@ fun MetrolistApp(
                             expandedBound = maxHeight,
                             initialAnchor = DISMISSED_ANCHOR,
                         )
+                    DisposableEffect(playerBottomSheetState, navigator) {
+                        EncoreStore.openArtist = { id ->
+                            playerBottomSheetState.collapseSoft()
+                            navigator.navigate(Screen.Artist(id))
+                        }
+                        EncoreStore.openAlbum = { id -> navigator.navigate(Screen.Album(id)) }
+                        onDispose {
+                            EncoreStore.openArtist = null
+                            EncoreStore.openAlbum = null
+                        }
+                    }
                     var lyricsSettingsOpenId by rememberSaveable { mutableLongStateOf(0L) }
                     ContentUndoHintsSnackbar(snackbarHostState) { page ->
                         coroutineScope.launch {
@@ -1707,13 +1721,13 @@ fun MetrolistApp(
                                                                     if (pureBlack) {
                                                                         Color.Black
                                                                     } else {
-                                                                        MaterialTheme.colorScheme.surfaceContainer
+                                                                        MaterialTheme.colorScheme.background
                                                                     },
                                                                 scrolledContainerColor =
                                                                     if (pureBlack) {
                                                                         Color.Black
                                                                     } else {
-                                                                        MaterialTheme.colorScheme.surfaceContainer
+                                                                        MaterialTheme.colorScheme.background
                                                                     },
                                                                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                                                                 actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2609,7 +2623,7 @@ fun resolveAndPersistStartupScreen(): Screen {
 
 fun NavKey.isVisibleNavigationScreen(): Boolean =
     when (this) {
-        Screen.Home, Screen.Search, Screen.Library, Screen.EasterEgg -> true
+        Screen.Home, Screen.Search, Screen.Library, Screen.Statistics, Screen.EasterEgg -> true
         else -> false
     }
 

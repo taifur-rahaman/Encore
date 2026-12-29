@@ -118,12 +118,15 @@ fun LastFmRecentTrack.artistName(): String? =
     }
 
 fun List<LastFmUserImage>.largest(): String? =
-    lastOrNull { !it.url.contains(LASTFM_PLACEHOLDER_HASH) }
+    lastOrNull { !isLastFmPlaceholder(it.url) }
         ?.url
         ?.takeIf { it.isNotBlank() }
         ?.let { toFullResolution(it) }
 
-const val LASTFM_PLACEHOLDER_HASH = "2a96cbd8b46e442fc41c2b86b821562f"
+/** The star and the grey disc Last.fm sends for an artist without a picture. */
+private val placeholders = listOf("2a96cbd8b46e442fc41c2b86b821562f", "c6f59c1e5e7240a4c0d427abd71f3dbb")
+
+internal fun isLastFmPlaceholder(url: String) = placeholders.any { it in url }
 
 fun toFullResolution(url: String): String = url.replace(imageSizeRegex, "i/u/ar0/")
 
@@ -652,7 +655,7 @@ object LastFM {
                             }
                         }.getOrNull()
                         ?.image
-                        ?.lastOrNull { it.url.isNotBlank() && !it.url.contains(LASTFM_PLACEHOLDER_HASH) }
+                        ?.lastOrNull { it.url.isNotBlank() && !isLastFmPlaceholder(it.url) }
                         ?.url
                 } else {
                     null
@@ -719,7 +722,7 @@ object LastFM {
                 Regex(
                     """https://lastfm(?:-img)?\.freetls\.fastly\.net/i/u/[a-zA-Z0-9]+/[a-zA-Z0-9]+(?:\.(?:jpg|png|webp|jpeg))?""",
                 ).matches(url) &&
-                    !url.contains(LASTFM_PLACEHOLDER_HASH)
+                    !isLastFmPlaceholder(url)
             }.map(::toFullResolution)
             .distinct()
             .take(20)
@@ -779,7 +782,7 @@ object LastFM {
             ?.get("image")
             ?.jsonArray
             ?.mapNotNull { it.jsonObject["#text"]?.jsonPrimitive?.contentOrNull }
-            ?.lastOrNull { it.isNotBlank() && !it.contains(LASTFM_PLACEHOLDER_HASH) }
+            ?.lastOrNull { it.isNotBlank() && !isLastFmPlaceholder(it) }
             ?.let(::toFullResolution)
 
     fun parseArtistBio(

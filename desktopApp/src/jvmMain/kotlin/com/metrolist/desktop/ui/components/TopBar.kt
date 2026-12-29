@@ -231,7 +231,7 @@ fun DesktopWindowScope.CustomTitleBar(
 
     val titlebarContent: @Composable () -> Unit = {
         TitleBarLayout(
-            background = colorScheme.surfaceContainer,
+            background = colorScheme.background,
             start = {
                 if (isMacOS) {
                     Spacer(Modifier.width(12.dp))
@@ -326,7 +326,7 @@ fun DesktopWindowScope.TopBarWithPlayer(
         )
     val titlebarContent2: @Composable () -> Unit = {
         TitleBarLayout(
-            background = colorScheme.surfaceContainer,
+            background = colorScheme.background,
             startSpacing = 4.dp,
             start = {
                 AccountMenuButton()

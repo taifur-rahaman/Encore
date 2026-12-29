@@ -139,6 +139,7 @@ object SongCacheManager {
     private const val CACHE_INDEX_FILE_NAME = "cache_index_v1.json"
     private const val MAX_AUDIO_BYTES = 512L * 1024 * 1024
     private const val SESSION_CAPTURE_BUDGET_BYTES = 64L * 1024 * 1024
+    private const val LISTENING_BYTES = 64L * 1024 * 1024
     private const val MAX_THUMBNAIL_BYTES = 16L * 1024 * 1024
     private val clientDelegate =
         lazy {
@@ -626,6 +627,29 @@ object SongCacheManager {
         } finally {
             pending.delete()
         }
+    }
+
+    internal class ListeningAudio(
+        val file: File,
+        /** Fetched only for this, so the caller deletes it. */
+        val temporary: Boolean,
+    )
+
+    /** A whole song as a file: the kept copy when there is one, otherwise a fetched one. */
+    internal suspend fun audioToListenTo(song: SongItem): ListeningAudio? {
+        if (!DownloadManager.isValidSongId(song.id)) return null
+        getCachedFilePath(song.id)?.let(::File)?.takeIf { it.isFile }?.let { return ListeningAudio(it, temporary = false) }
+        val hints = song.toContentHints(wantVideo = false).copy(playbackClientOverrideId = null, sabrFirst = false)
+        val resource = GlobalYouTubeRepository.streamResolver?.resolveRemote(song.id, hints, playbackAudioQuality(), sourceSong = song, refresh = true) ?: return null
+        val name = "${song.id}-listen"
+        val file =
+            when {
+                resource.isSabr -> downloadMutex.withLock { fetchSabr(resource, name, LISTENING_BYTES) {} }
+                // In pieces: YouTube slows a whole-file request down to playing speed.
+                resource.isDirectFile -> DownloadManager.downloadUrl(resource.url, name, false, resource.headers)?.let(::File)
+                else -> null
+            }
+        return file?.let { ListeningAudio(it, temporary = true) }
     }
 
     fun cacheSong(

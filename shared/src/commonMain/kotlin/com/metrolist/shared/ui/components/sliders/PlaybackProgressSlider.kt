@@ -5,6 +5,9 @@
 
 package com.metrolist.shared.ui.components.sliders
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import com.metrolist.shared.ui.encore.EncoreSpectrum
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Canvas
@@ -78,6 +81,8 @@ fun PlaybackProgressSlider(
     valueProvider: (() -> Float)? = null,
     songId: String? = null,
     metroTransitionState: MetroProgressTransitionState = remember { MetroProgressTransitionState() },
+    // Where this song was replayed most, as a share of its length.
+    bestPart: Float? = null,
 ) {
     // Playback progress follows time, not reading direction, so it never mirrors in RTL languages.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -273,22 +278,29 @@ fun PlaybackProgressSlider(
                     }
 
                     else -> {
-                        Canvas(Modifier.fillMaxWidth().height(trackThickness)) {
+                        val hovered by interactionSource.collectIsHoveredAsState()
+                        val grown by animateDpAsState(if (enabled && (dragging || hovered)) trackThickness + 3.dp else trackThickness, label = "seekLine")
+                        Canvas(Modifier.fillMaxWidth().height(trackThickness + 9.dp)) {
                             val playedX = size.width * state.value
                             val rawBuffered = bufferedFractionProvider().takeIf { it.isFinite() } ?: state.value
                             val bufferedX = size.width * rawBuffered.coerceIn(state.value, 1f)
-                            val strokeWidth = trackThickness.toPx()
-                            drawLine(inactiveColor, Offset(0f, center.y), Offset(size.width, center.y), strokeWidth, StrokeCap.Round)
+                            val strokeWidth = grown.toPx()
+                            if (bestPart != null) {
+                                val x = size.width * bestPart
+                                drawLine(activeColor.copy(alpha = 0.75f), Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx(), StrokeCap.Round)
+                            }
+                            drawLine(activeColor.copy(alpha = activeColor.alpha * 0.18f), Offset(0f, center.y), Offset(size.width, center.y), strokeWidth, StrokeCap.Round)
                             if (bufferedX > playedX) {
                                 drawLine(
-                                    activeColor.copy(alpha = activeColor.alpha * 0.38f),
+                                    activeColor.copy(alpha = activeColor.alpha * 0.16f),
                                     Offset(0f, center.y),
                                     Offset(bufferedX, center.y),
                                     strokeWidth,
                                     StrokeCap.Round,
                                 )
                             }
-                            drawLine(activeColor, Offset(0f, center.y), Offset(playedX, center.y), strokeWidth, StrokeCap.Round)
+                            drawLine(EncoreSpectrum.line(activeColor, size.width), Offset(0f, center.y), Offset(playedX, center.y), strokeWidth, StrokeCap.Round)
+                            if (enabled && (dragging || hovered)) drawCircle(activeColor, 6.dp.toPx(), Offset(playedX, center.y))
                         }
                     }
                 }

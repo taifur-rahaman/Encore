@@ -16,6 +16,7 @@ import com.metrolist.shared.api.lyrics.MusicVideoLyricsRetimer
 import com.metrolist.shared.api.lyrics.lyricsTranslationSettingsChanges
 import com.metrolist.shared.api.musicvideo.CounterpartPositionMap
 import com.metrolist.shared.model.AgentInfo
+import com.metrolist.shared.encore.EncoreLyrics
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.model.LyricsProvider
 import com.metrolist.shared.model.LyricsProviderResult
@@ -48,6 +49,7 @@ import kotlin.time.Clock
 object LyricsState : DesktopLyricsState() {
     init {
         followTranslationSettings()
+        followWrittenLyrics()
     }
 }
 
@@ -534,6 +536,13 @@ open class DesktopLyricsState internal constructor(
         val targetId = activeLyricsVideoId(song)
         currentLyricsOffsetMs = offsetMs
         lyricsOffsetWrites.save(targetId, offsetMs)
+    }
+
+    /** Lyrics can be written, or come in from another device, while their song is playing. */
+    protected fun followWrittenLyrics() {
+        EncoreLyrics.arrived
+            .onEach { id -> currentTrack()?.takeIf { it.id == id && currentLyrics.isNullOrBlank() }?.let(::refreshEditedLyrics) }
+            .launchIn(scope)
     }
 
     fun refreshEditedLyrics(song: SongItem) {

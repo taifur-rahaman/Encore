@@ -7,6 +7,7 @@
 
 package com.metrolist.android.ui.screens
 
+
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -92,6 +93,9 @@ import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
+import com.metrolist.shared.ui.encore.EncoreHomeActions
+import com.metrolist.shared.ui.encore.encoreHome
+import com.metrolist.shared.ui.encore.rememberEncoreHome
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
 import com.metrolist.shared.ui.menu.MediaMenuModel
@@ -307,6 +311,20 @@ fun HomeScreen(
     val onShowSurpriseMenu: () -> Unit = remember { { showSpeedDialSurpriseMenu = true } }
     val currentSongId = remember(currentSong) { derivedStateOf { currentSong.value?.id } }
 
+    val encoreFacts = rememberEncoreHome()
+    val currentShuffle by rememberUpdatedState(::shuffleHomeContent)
+    val currentRecognition by rememberUpdatedState(onNavigateToRecognition)
+    val encoreActions =
+        remember(onHomeItemClick, isTv) {
+            EncoreHomeActions(
+                open = onHomeItemClick,
+                openTile = onSpeedDialItemClick,
+                menu = onItemLongClick,
+                shuffle = { currentShuffle() },
+                recognize = if (isTv) null else ({ currentRecognition() }),
+            )
+        }
+
     val homeContent: @Composable () -> Unit = {
         val layoutTrackModifier =
             if (startupPresentation != null && !startupPresentation.homeLaidOut) {
@@ -344,7 +362,23 @@ fun HomeScreen(
                     .fillMaxSize()
                     .then(layoutTrackModifier)
                     .focusRestorer(),
-            header = { horizontalShelves ->
+            speedDialInHeader = selectedChip == null,
+            header = { top ->
+                val horizontalShelves = top.horizontalShelves
+                // Always present, so the page stays at its top when the moods arrive.
+                item(key = "chips") {
+                    if (uiState.chips.isNotEmpty()) {
+                        ChipShelf(
+                            options = uiState.chips,
+                            selectedOption = selectedChip,
+                            onSelectionChange = viewModel.shared::toggleChip,
+                            label = { it.title },
+                            modifier = Modifier.padding(top = 1.dp, bottom = 4.dp),
+                        )
+                    }
+                }
+                // A chosen mood is a page of its own.
+                if (selectedChip == null) encoreHome(encoreFacts, top.shelves, uiState.showLoadingPlaceholder, top.isWide, encoreActions)
                 if (isTv) {
                     item(key = "tv_refresh") {
                         Button(
@@ -388,16 +422,7 @@ fun HomeScreen(
                     }
 
                     else -> {
-                        item {
-                            ChipShelf(
-                                options = uiState.chips,
-                                selectedOption = selectedChip,
-                                onSelectionChange = viewModel.shared::toggleChip,
-                                label = { it.title },
-                                modifier = Modifier.padding(top = 1.dp),
-                            )
-                        }
-                        item(key = "wrapped_card") {
+                        if (selectedChip == null) item(key = "wrapped_card") {
                             WrappedHomeCard(
                                 onClick = onNavigateToWrapped,
                                 onDismissed = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() },
@@ -436,15 +461,6 @@ fun HomeScreen(
             homeContent()
         }
 
-        if (!isTv) {
-            HomeFloatingActions(
-                visibleState = showFloatingActions,
-                bottomInsetState = floatingActionsBottomInset,
-                onRecognizeMusic = onNavigateToRecognition,
-                onShuffle = ::shuffleHomeContent,
-                modifier = Modifier.align(Alignment.BottomEnd),
-            )
-        }
     }
 
     HomeItemMenu(
@@ -463,49 +479,6 @@ fun HomeScreen(
             onDismiss = { showSpeedDialSurpriseMenu = false },
             onSetPinned = viewModel.shared::setSpeedDialSurprisePinned,
         )
-    }
-}
-
-@Composable
-private fun HomeFloatingActions(
-    visibleState: State<Boolean>,
-    bottomInsetState: State<Dp>,
-    onRecognizeMusic: () -> Unit,
-    onShuffle: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    AnimatedVisibility(
-        visible = visibleState.value,
-        enter = fadeIn() + slideInVertically { it / 2 },
-        exit = fadeOut() + slideOutVertically { it / 2 },
-        modifier = modifier.padding(bottom = bottomInsetState.value),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            SmallFloatingActionButton(
-                onClick = onRecognizeMusic,
-                shape = RoundedCornerShape(8.dp),
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ) {
-                Icon(
-                    imageVector = MetrolistIcons.Outlined.AudioCapture,
-                    contentDescription = stringResource(Res.string.recognize_music),
-                )
-            }
-            FloatingActionButton(
-                onClick = onShuffle,
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                Icon(
-                    imageVector = MetrolistIcons.Rounded.Shuffle,
-                    contentDescription = stringResource(Res.string.shuffle),
-                )
-            }
-        }
     }
 }
 

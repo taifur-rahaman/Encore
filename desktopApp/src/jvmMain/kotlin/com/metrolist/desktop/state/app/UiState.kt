@@ -31,7 +31,8 @@ object UiState {
                         selectedThemeColor = Settings.shared.selectedThemeColor,
                         artworkSeedColor = artworkSeedColor,
                     ),
-                useSystemAccent = Settings.shared.materialYouEnabled && (!Settings.shared.dynamicTheme || artworkSeedColor == null),
+                // Between songs Encore wears its own colour; the system accent is for those who turn cover colours off.
+                useSystemAccent = Settings.shared.materialYouEnabled && !Settings.shared.dynamicTheme,
             )
 
     val seedFromArtwork: Boolean

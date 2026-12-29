@@ -147,7 +147,6 @@ internal fun DesktopMiniPlayerContent(
                 onSkipNext = player::skipToNext.takeIf { canSkipNext && !isGuest },
                 modifier = Modifier.width(240.dp),
                 buttonHeight = 48.dp,
-                sideButtonHeight = 40.dp,
             )
             Row(
                 modifier = Modifier.weight(1f),

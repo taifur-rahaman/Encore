@@ -2,6 +2,10 @@
 
 package com.metrolist.shared.ui.navigation
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
+import com.metrolist.shared.ui.encore.EncoreSpectrum
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
@@ -50,7 +54,7 @@ import com.metrolist.shared.ui.components.focusOutline
 val LocalFloatingNavBar = compositionLocalOf { false }
 
 private val FloatingBarHeight = 64.dp
-private val FloatingItemHeight = 48.dp
+private val FloatingItemHeight = 54.dp
 private val FloatingBarShadow = 6.dp
 
 @Composable
@@ -105,7 +109,8 @@ private fun <T> FloatingNavigationBar(
         Surface(
             modifier = Modifier.wrapContentWidth().height(FloatingBarHeight),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
             contentColor = MaterialTheme.colorScheme.onSurface,
             shadowElevation = FloatingBarShadow,
         ) {
@@ -162,14 +167,14 @@ private fun <T> FloatingNavigationItem(
     modifier: Modifier = Modifier,
 ) {
     val indicator by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0f),
+        MaterialTheme.colorScheme.onSurface.copy(alpha = if (selected) 0.08f else 0f),
         label = "floatingItemIndicator",
     )
     val contentColor by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         label = "floatingItemContent",
     )
-    Row(
+    Column(
         modifier =
             modifier
                 .height(FloatingItemHeight)
@@ -182,27 +187,13 @@ private fun <T> FloatingNavigationItem(
                     role = Role.Tab,
                     interactionSource = remember { MutableInteractionSource() },
                     indication = ripple(enableFocusIndication = false),
-                ).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+                ).widthIn(min = 68.dp)
+                .padding(horizontal = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        AnimatedVisibility(
-            visible = selected,
-            enter = fadeIn() + expandHorizontally(spring(dampingRatio = 0.9f, stiffness = 700f)),
-            exit = fadeOut() + shrinkHorizontally(spring(dampingRatio = 0.9f, stiffness = 700f)),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(imageVector = item.selectedIcon, contentDescription = null, tint = contentColor)
-                Spacer(Modifier.width(8.dp))
-            }
-        }
-        Text(
-            text = item.label,
-            color = contentColor,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = contentColor)
+        Text(item.label, color = contentColor, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (selected) Box(Modifier.padding(top = 2.dp).size(16.dp, 2.dp).background(EncoreSpectrum.line(contentColor), CircleShape))
     }
 }

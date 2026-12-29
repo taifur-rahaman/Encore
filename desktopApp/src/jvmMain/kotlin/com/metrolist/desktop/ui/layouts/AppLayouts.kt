@@ -13,6 +13,7 @@
 
 package com.metrolist.desktop.ui.layouts
 
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -205,11 +206,17 @@ private fun DesktopNavigationScaffold(
             if (reselectLibrary) onLibraryReselect()
         },
         modifier = modifier.fillMaxSize(),
+        navigationSuiteType =
+            if (isNavigationRail && adaptiveLayout.widthBreakpoint >= AdaptiveWidthBreakpoint.LARGE) {
+                NavigationSuiteType.WideNavigationRailExpanded
+            } else {
+                adaptiveLayout.navigationSuiteType
+            },
         navigationSuiteColors =
             NavigationSuiteDefaults.colors(
                 wideNavigationRailColors =
                     WideNavigationRailDefaults.colors(
-                        containerColor = colorScheme.surfaceContainer,
+                        containerColor = colorScheme.background,
                     ),
             ),
         containerColor = colorScheme.background,
@@ -508,7 +515,7 @@ private fun ColumnScope.MainLayoutContent(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .background(colorScheme.surfaceContainer)
+                        .background(colorScheme.background)
                         .padding(start = startPadding, end = MainContentPadding, bottom = MainContentPadding),
             ) {
                 StandardContentSurface(

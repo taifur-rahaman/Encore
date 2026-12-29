@@ -229,7 +229,7 @@ val AppleMusicArtistVideosKey = "enableAppleMusicArtistVideos"
 val AppleMusicArtistVideoResolutionKey = "appleMusicArtistVideoResolution"
 val AppleMusicArtistCacheJsonKey = "appleMusicArtistCacheJson"
 
-val LastFmArtistCacheJsonKey = "lastFmArtistCacheV2Json"
+val LastFmArtistCacheJsonKey = "lastFmArtistCacheV3Json"
 val LastFmPhotoCacheJsonKey = "lastFmPhotoCacheJson"
 val SeekDurationSecondsKey = "seekDurationSeconds"
 val PodcastSeekOnSkipKey = "podcastSeekOnSkip"

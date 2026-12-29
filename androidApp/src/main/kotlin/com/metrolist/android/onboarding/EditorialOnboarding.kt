@@ -2,6 +2,8 @@
 
 package com.metrolist.android.onboarding
 
+import com.metrolist.shared.generated.resources.logo
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,15 +90,10 @@ internal fun OnboardingContent(
                 Modifier
             },
         welcomeContent = { modifier ->
-            val iconRes =
-                if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-                    R.drawable.app_icon_zenith_white_foreground
-                } else {
-                    R.drawable.app_icon_zenith_black_foreground
-                }
             Image(
-                painter = painterResource(iconRes),
+                painter = org.jetbrains.compose.resources.painterResource(com.metrolist.shared.generated.resources.Res.drawable.logo),
                 contentDescription = null,
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.primary),
                 modifier = modifier,
             )
         },

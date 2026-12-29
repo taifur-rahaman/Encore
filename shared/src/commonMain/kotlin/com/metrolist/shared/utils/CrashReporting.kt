@@ -2,4 +2,5 @@ package com.metrolist.shared.utils
 
 import com.metrolist.shared.BuildConfig
 
-fun isCrashReportingAvailable(appVersion: String = BuildConfig.APP_VERSION): Boolean = '+' !in appVersion
+// Upstream's address would send Encore's crashes to Metrolist's team.
+fun isCrashReportingAvailable(): Boolean = false

@@ -120,29 +120,19 @@ version = appVersion
 val linuxAppId = if (Regex("""\+[0-9a-f]{7,}$""").containsMatchIn(appVersion)) "com.metrolist.desktop.nightly" else "com.metrolist.desktop"
 extra["linuxAppId"] = linuxAppId
 
+// Encore favours smoothness over the smallest footprint: upstream's 8 MB young generation, forced collections and
+// C1-only compiler stopped the interface for about 80 ms every few seconds.
 val desktopMemoryJvmArgs =
     listOf(
-        "-XX:MaxDirectMemorySize=64m",
-        "-Xms16m",
-        "-Xmx384m",
-        "-Xss512k",
-        "-XX:+UseSerialGC",
-        "-XX:NewRatio=5",
-        "-XX:MaxNewSize=8m",
-        "-XX:MinHeapFreeRatio=5",
-        "-XX:MaxHeapFreeRatio=12",
-        "-XX:MinMetaspaceFreeRatio=5",
-        "-XX:MaxMetaspaceFreeRatio=15",
-        "-XX:TieredStopAtLevel=1",
-        "-XX:CICompilerCount=1",
-        "-XX:InitialCodeCacheSize=2m",
-        "-XX:ReservedCodeCacheSize=12m",
-        "-XX:TrimNativeHeapInterval=5000",
+        "-XX:MaxDirectMemorySize=256m",
+        "-Xms96m",
+        "-Xmx1g",
+        "-XX:+UseG1GC",
+        "-XX:MaxGCPauseMillis=15",
+        "-XX:G1PeriodicGCInterval=60000",
+        "-XX:ReservedCodeCacheSize=128m",
         "-XX:+UseCompactObjectHeaders",
-        "-Djdk.nio.maxCachedBufferSize=65536",
-        "-Dkotlinx.coroutines.scheduler.core.pool.size=4",
-        "-Dkotlinx.coroutines.io.parallelism=8",
-        "-Dskiko.gpu.resourceCacheLimit=32m",
+        "-Dskiko.gpu.resourceCacheLimit=256m",
         "-Dorg.bytedeco.javacpp.maxPhysicalBytes=0",
         "-Dorg.bytedeco.javacpp.maxBytes=0",
     )
@@ -841,19 +831,21 @@ compose.desktop {
                 "-XX:ErrorFile=${
                     when (platform) {
                         "linux" -> "\$METROLIST_JVM_ERROR_FILE"
-                        "win" -> "\$USERPROFILE/.local/state/metrolist/logs/hs_err_pid%p.log"
+                        "win" -> "\$USERPROFILE/.local/state/encore/metrolist/logs/hs_err_pid%p.log"
                         else -> "\$HOME/.local/state/metrolist/logs/hs_err_pid%p.log"
                     }
                 }",
             ) + desktopModuleJvmArgs + desktopMemoryJvmArgs
 
         nativeDistributions {
+            // A running copy locks its own files, so a new build can go beside it.
+            providers.gradleProperty("encoreDist").orNull?.let { outputBaseDir.set(layout.buildDirectory.dir(it)) }
             when (platform) {
                 "win" -> Unit
                 "mac" -> targetFormats(TargetFormat.Dmg)
                 else -> targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
             }
-            packageName = "Metrolist"
+            packageName = "Encore"
             val versionMatch =
                 Regex("""^(\d+)\.(\d+)\.(\d+)(?:-[A-Za-z0-9][A-Za-z0-9._-]*)?(?:\+[0-9A-Za-z.-]+)?$""")
                     .matchEntire(appVersion)
@@ -878,9 +870,9 @@ compose.desktop {
                 } else {
                     versionComponents.joinToString(".")
                 }
-            description = "Metrolist"
-            copyright = "© 2026 Metrolist"
-            vendor = "MetrolistGroup"
+            description = "Encore"
+            copyright = "Based on Metrolist, GPL-3.0"
+            vendor = "Encore"
 
             appResourcesRootDir.set(nativeResourcesDir)
 
@@ -935,7 +927,7 @@ compose.desktop {
                 }
                 iconFile.set(project.file("src/desktopMain/resources/logo.icns"))
                 dmgPackageVersion = packageVersion
-                dockName = "Metrolist"
+                dockName = "Encore"
             }
         }
     }
@@ -943,7 +935,7 @@ compose.desktop {
 
 val cdsCache =
     when (platform) {
-        "win" -> "\$LOCALAPPDATA/Metrolist/cache"
+        "win" -> "\$LOCALAPPDATA/Encore/cache"
         "mac" -> "\$HOME/Library/Caches/com.metrolist.desktop"
         else -> "\$METROLIST_CDS_CACHE"
     }

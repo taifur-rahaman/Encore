@@ -10,7 +10,7 @@ internal fun artistGalleryPhotos(
 ): List<ArtistPhoto> =
     photos
         .ifEmpty { listOfNotNull(thumbnail?.takeIf(String::isNotBlank)?.let(::ArtistPhoto)) }
-        .map { it.copy(pageUrl = it.pageUrl ?: LastFM.photoPageUrl(artistName, it.url)) }
+        .map { it.copy(pageUrl = it.pageUrl ?: LastFM.photoPageUrl(artistName, it.url).takeIf { _ -> "last.fm" in it.url || "lastfm" in it.url }) }
 
 internal fun artistPhotoIndex(
     photos: List<ArtistPhoto>,

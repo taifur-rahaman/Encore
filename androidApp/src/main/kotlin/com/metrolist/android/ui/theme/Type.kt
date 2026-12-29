@@ -17,6 +17,7 @@ import com.metrolist.android.utils.AppFontManager
 import com.metrolist.android.utils.QuickFontManager
 import com.metrolist.shared.settings.FontOption
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.encore.encoreTypography
 import com.metrolist.shared.ui.theme.MetrolistTypography
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,6 +33,7 @@ fun getAppTypography(): Typography {
     }
     val typography = MetrolistTypography()
 
+    if (font == FontFamily.Default) return encoreTypography(typography)
     return remember(typography, font) {
         Typography(
             fontFamily = font,

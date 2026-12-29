@@ -1,6 +1,9 @@
 package com.metrolist.desktop.state.playback
 
 import com.metrolist.desktop.history.HistoryRepository
+import com.metrolist.shared.encore.PlayReason
+import com.metrolist.shared.encore.PlayRecorder
+import com.metrolist.shared.encore.toPlayedSong
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.playback.ListeningHistoryClock
 import com.metrolist.shared.settings.Settings
@@ -13,6 +16,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal class DesktopPlaybackHistory(
+    // Encore's own log keeps every play, including the short ones dropped below.
+    private val plays: PlayRecorder? = null,
     private val nowMs: () -> Long = { System.nanoTime() / 1_000_000L },
     private val record: suspend (SongItem, Long) -> Unit = { song, playTimeMs ->
         HistoryRepository.recordPlay(song, playTimeMs = playTimeMs)
@@ -37,15 +42,20 @@ internal class DesktopPlaybackHistory(
     fun elapsedMs(): Long? = currentSongId?.let { clock.elapsedMs() }
 
     @Synchronized
-    fun onPlayingChanged(isPlaying: Boolean) {
+    fun onPlayingChanged(
+        isPlaying: Boolean,
+        waiting: Boolean = false,
+    ) {
         if (closed) return
         playing = isPlaying
+        plays?.setPlaying(isPlaying, buffering = waiting && !isPlaying)
         clock.update(playing, Settings.shared.pauseListenHistory)
     }
 
     @Synchronized
     fun onHistoryPausedChanged(paused: Boolean) {
         if (closed) return
+        plays?.setHistoryPaused(paused)
         clock.update(playing, paused)
         tailClock?.setHistoryPaused(paused)
     }
@@ -54,8 +64,27 @@ internal class DesktopPlaybackHistory(
     fun reset(
         songId: String?,
         song: SongItem?,
+    ) = reset(songId, song, fadingOut = false)
+
+    /** Another device reports the plays from here on, so this one must not log them too. */
+    @Synchronized
+    fun setReporting(enabled: Boolean) {
+        if (reporting == enabled) return
+        if (!enabled) plays?.stop()
+        reporting = enabled
+    }
+
+    private var reporting = true
+
+    private fun reset(
+        songId: String?,
+        song: SongItem?,
+        fadingOut: Boolean,
     ) {
         if (closed) return
+        if (reporting) {
+            plays?.switchTo(song?.toPlayedSong(), playing = false, song?.queueSourceTitle, song?.queuePlaylistId, fadingOut)
+        }
         pendingReplayGeneration = null
         currentSongId = songId
         currentSong = song
@@ -82,7 +111,9 @@ internal class DesktopPlaybackHistory(
 
     @Synchronized
     fun updateMetadata(song: SongItem) {
-        if (song.id == currentSongId) currentSong = song.copy(queuePlaylistId = currentSong?.queuePlaylistId)
+        if (song.id != currentSongId) return
+        currentSong = song.copy(queuePlaylistId = currentSong?.queuePlaylistId)
+        plays?.describe(song.toPlayedSong())
     }
 
     @Synchronized
@@ -119,10 +150,11 @@ internal class DesktopPlaybackHistory(
                     // The wall clock stops where the player reading starts, so no interval is counted twice.
                     tailClock = clock.also { it.followPlayed(tailPlayedMs) }
                     clock = ListeningHistoryClock(nowMs)
-                    reset(nextSong?.id, nextSong)
+                    reset(nextSong?.id, nextSong, fadingOut = true)
                     onPlayingChanged(playing)
                     return@withLock
                 }
+                if (close) plays?.stop(PlayReason.CLOSED)
                 reset(nextSong?.id, nextSong)
                 onPlayingChanged(playing)
                 closed = close
@@ -144,6 +176,7 @@ internal class DesktopPlaybackHistory(
     @Synchronized
     fun takeTail(): Pair<SongItem, Long>? {
         val song = tailSong ?: return null
+        plays?.tailEnded()
         val elapsed = tailClock?.elapsedMs() ?: 0L
         tailSong = null
         tailClock = null

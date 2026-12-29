@@ -131,20 +131,20 @@ fun DesktopPlayerConnectedButtonGroup(
     val iconSize = if (compact) 20.dp else touchTarget * 0.6f
     val leftActions =
         listOfNotNull(
-            onQueueClick?.let {
-                PlayerControlAction(
-                    MetrolistIcons.AutoMirrored.Filled.QueueMusic,
-                    stringResource(Res.string.queue),
-                    it,
-                    isQueueActive,
-                )
-            },
             onLyricsClick?.let {
                 PlayerControlAction(
                     MetrolistIcons.Default.Lyrics,
                     stringResource(Res.string.lyrics),
                     it,
                     isLyricsActive,
+                )
+            },
+            onQueueClick?.let {
+                PlayerControlAction(
+                    MetrolistIcons.AutoMirrored.Filled.QueueMusic,
+                    stringResource(Res.string.queue),
+                    it,
+                    isQueueActive,
                 )
             },
             onShuffleClick?.let {
@@ -351,6 +351,7 @@ fun DesktopPlayerConnectedButtonGroup(
                                     leading = startsSegment,
                                     trailing = endsSegment,
                                     height = height,
+                                    bare = true,
                                     contentPadding = PaddingValues(horizontal = if (action.text != null) 8.dp else 0.dp),
                                     modifier =
                                         Modifier

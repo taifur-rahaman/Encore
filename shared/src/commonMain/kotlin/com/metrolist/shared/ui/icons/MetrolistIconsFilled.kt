@@ -13,26 +13,11 @@ object MetrolistIconsFilled {
         )
     }
 
-    val Add: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Add",
-            pathData = "M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z",
-        )
-    }
+    val Add: ImageVector get() = EncoreGlyphs.Add
 
-    val Album: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Album",
-            pathData = "M480-300q75 0 127.5-52.5T660-480q0-75-52.5-127.5T480-660q-75 0-127.5 52.5T300-480q0 75 52.5 127.5T480-300Zm0-140q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520q17 0 28.5 11.5T520-480q0 17-11.5 28.5T480-440Zm0 360q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z",
-        )
-    }
+    val Album: ImageVector get() = EncoreGlyphs.Album
 
-    val BarChart: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.BarChart",
-            pathData = "M640-160v-280h160v280H640Zm-240 0v-640h160v640H400Zm-240 0v-440h160v440H160Z",
-        )
-    }
+    val BarChart: ImageVector get() = EncoreGlyphs.Stats
 
     val BarChart4Bars: ImageVector by lazy {
         materialSymbol(
@@ -41,12 +26,7 @@ object MetrolistIconsFilled {
         )
     }
 
-    val Bedtime: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Bedtime",
-            pathData = "M524-40q-84 0-157.5-32t-128-86.5Q184-213 152-286.5T120-444q0-146 93-257.5T450-840q-18 99 11 193.5T561-481q71 71 165.5 100T920-370q-26 144-138 237T524-40Z",
-        )
-    }
+    val Bedtime: ImageVector get() = EncoreGlyphs.Moon
 
     val BrokenImage: ImageVector by lazy {
         materialSymbol(
@@ -55,19 +35,9 @@ object MetrolistIconsFilled {
         )
     }
 
-    val Cast: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Cast",
-            pathData = "M80-160v-120q50 0 85 35t35 85H80Zm200 0q0-83-58.5-141.5T80-360v-80q117 0 198.5 81.5T360-160h-80Zm160 0q0-75-28.5-140.5t-77-114q-48.5-48.5-114-77T80-520v-80q91 0 171 34.5T391-471q60 60 94.5 140T520-160h-80Zm160 0q0-108-41-202.5t-111.5-165Q377-598 282.5-639T80-680v-40q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H600Z",
-        )
-    }
+    val Cast: ImageVector get() = EncoreGlyphs.Cast
 
-    val Check: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Check",
-            pathData = "M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z",
-        )
-    }
+    val Check: ImageVector get() = EncoreGlyphs.Check
 
     val ChevronLeft: ImageVector by lazy {
         materialSymbol(
@@ -76,26 +46,11 @@ object MetrolistIconsFilled {
         )
     }
 
-    val ChevronRight: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.ChevronRight",
-            pathData = "M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z",
-        )
-    }
+    val ChevronRight: ImageVector get() = EncoreGlyphs.ChevronRight
 
-    val Clear: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Clear",
-            pathData = "m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z",
-        )
-    }
+    val Clear: ImageVector get() = EncoreGlyphs.Close
 
-    val Close: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Close",
-            pathData = "m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z",
-        )
-    }
+    val Close: ImageVector get() = EncoreGlyphs.Close
 
     val ClosedCaption: ImageVector by lazy {
         materialSymbol(
@@ -104,40 +59,15 @@ object MetrolistIconsFilled {
         )
     }
 
-    val ContentCopy: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.ContentCopy",
-            pathData = "M360-240q-33 0-56.5-23.5T280-320v-480q0-33 23.5-56.5T360-880h360q33 0 56.5 23.5T800-800v480q0 33-23.5 56.5T720-240H360ZM200-80q-33 0-56.5-23.5T120-160v-560h80v560h440v80H200Z",
-        )
-    }
+    val ContentCopy: ImageVector get() = EncoreGlyphs.Copy
 
-    val Delete: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Delete",
-            pathData = "M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm80-160h80v-360h-80v360Zm160 0h80v-360h-80v360Z",
-        )
-    }
+    val Delete: ImageVector get() = EncoreGlyphs.Delete
 
-    val Devices: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Devices",
-            pathData = "M80-160v-120h80v-440q0-33 23.5-56.5T240-800h600v80H240v440h240v120H80Zm520 0q-17 0-28.5-11.5T560-200v-400q0-17 11.5-28.5T600-640h240q17 0 28.5 11.5T880-600v400q0 17-11.5 28.5T840-160H600Z",
-        )
-    }
+    val Devices: ImageVector get() = EncoreGlyphs.Handoff
 
-    val Download: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Download",
-            pathData = "M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z",
-        )
-    }
+    val Download: ImageVector get() = EncoreGlyphs.Download
 
-    val DragHandle: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.DragHandle",
-            pathData = "M160-360v-80h640v80H160Zm0-160v-80h640v80H160Z",
-        )
-    }
+    val DragHandle: ImageVector get() = EncoreGlyphs.DragHandle
 
     val DragIndicator: ImageVector by lazy {
         materialSymbol(
@@ -146,12 +76,7 @@ object MetrolistIconsFilled {
         )
     }
 
-    val Edit: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Edit",
-            pathData = "M120-120v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Zm584-528 56-56-56-56-56 56 56 56Z",
-        )
-    }
+    val Edit: ImageVector get() = EncoreGlyphs.Edit
 
     val Error: ImageVector by lazy {
         materialSymbol(
@@ -160,33 +85,13 @@ object MetrolistIconsFilled {
         )
     }
 
-    val Favorite: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Favorite",
-            pathData = "m480-120-58-52q-101-91-167-157T150-447.5Q111-500 95.5-544T80-634q0-94 63-157t157-63q52 0 99 22t81 62q34-40 81-62t99-22q94 0 157 63t63 157q0 46-15.5 90T810-447.5Q771-395 705-329T538-172l-58 52Z",
-        )
-    }
+    val Favorite: ImageVector get() = EncoreGlyphs.HeartOn
 
-    val FavoriteBorder: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.FavoriteBorder",
-            pathData = "m480-120-58-52q-101-91-167-157T150-447.5Q111-500 95.5-544T80-634q0-94 63-157t157-63q52 0 99 22t81 62q34-40 81-62t99-22q94 0 157 63t63 157q0 46-15.5 90T810-447.5Q771-395 705-329T538-172l-58 52Zm0-108q96-86 158-147.5t98-107q36-45.5 50-81t14-70.5q0-60-40-100t-100-40q-47 0-87 26.5T518-680h-76q-15-41-55-67.5T300-774q-60 0-100 40t-40 100q0 35 14 70.5t50 81q36 45.5 98 107T480-228Zm0-273Z",
-        )
-    }
+    val FavoriteBorder: ImageVector get() = EncoreGlyphs.Heart
 
-    val Fullscreen: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Fullscreen",
-            pathData = "M120-120v-200h80v120h120v80H120Zm520 0v-80h120v-120h80v200H640ZM120-640v-200h200v80H200v120h-80Zm640 0v-120H640v-80h200v200h-80Z",
-        )
-    }
+    val Fullscreen: ImageVector get() = EncoreGlyphs.Fullscreen
 
-    val FullscreenExit: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.FullscreenExit",
-            pathData = "M240-120v-120H120v-80h200v200h-80Zm400 0v-200h200v80H720v120h-80ZM120-640v-80h120v-120h80v200H120Zm520 0v-200h80v120h120v80H640Z",
-        )
-    }
+    val FullscreenExit: ImageVector get() = EncoreGlyphs.FullscreenExit
 
     val GridView: ImageVector by lazy {
         materialSymbol(
@@ -195,61 +100,21 @@ object MetrolistIconsFilled {
         )
     }
 
-    val Groups: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Groups",
-            pathData = "M0-240v-63q0-43 44-70t116-27q13 0 25 .5t23 2.5q-14 21-21 44t-7 48v65H0Zm240 0v-65q0-32 17.5-58.5T307-410q32-20 76.5-30t96.5-10q53 0 97.5 10t76.5 30q32 20 49 46.5t17 58.5v65H240Zm540 0v-65q0-26-6.5-49T754-397q11-2 22.5-2.5t23.5-.5q72 0 116 26.5t44 70.5v63H780ZM160-440q-33 0-56.5-23.5T80-520q0-34 23.5-57t56.5-23q34 0 57 23t23 57q0 33-23 56.5T160-440Zm640 0q-33 0-56.5-23.5T720-520q0-34 23.5-57t56.5-23q34 0 57 23t23 57q0 33-23 56.5T800-440Zm-320-40q-50 0-85-35t-35-85q0-51 35-85.5t85-34.5q51 0 85.5 34.5T600-600q0 50-34.5 85T480-480Z",
-        )
-    }
+    val Groups: ImageVector get() = EncoreGlyphs.Groups
 
-    val Headphones: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Headphones",
-            pathData = "M360-120H200q-33 0-56.5-23.5T120-200v-280q0-75 28.5-140.5t77-114q48.5-48.5 114-77T480-840q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480v280q0 33-23.5 56.5T760-120H600v-320h160v-40q0-117-81.5-198.5T480-760q-117 0-198.5 81.5T200-480v40h160v320Z",
-        )
-    }
+    val Headphones: ImageVector get() = EncoreGlyphs.Headphones
 
-    val History: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.History",
-            pathData = "M480-120q-138 0-240.5-91.5T122-440h82q14 104 92.5 172T480-200q117 0 198.5-81.5T760-480q0-117-81.5-198.5T480-760q-69 0-129 32t-101 88h110v80H120v-240h80v94q51-64 124.5-99T480-840q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-120Zm112-192L440-464v-216h80v184l128 128-56 56Z",
-        )
-    }
+    val History: ImageVector get() = EncoreGlyphs.History
 
-    val Home: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Home",
-            pathData = "M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z",
-        )
-    }
+    val Home: ImageVector get() = EncoreGlyphs.HomeOn
 
-    val Info: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Info",
-            pathData = "M440-280h80v-240h-80v240Zm40-320q17 0 28.5-11.5T520-640q0-17-11.5-28.5T480-680q-17 0-28.5 11.5T440-640q0 17 11.5 28.5T480-600Zm0 520q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z",
-        )
-    }
+    val Info: ImageVector get() = EncoreGlyphs.Info
 
-    val LibraryMusic: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.LibraryMusic",
-            pathData = "M500-360q42 0 71-29t29-71v-220h120v-80H560v220q-13-10-28-15t-32-5q-42 0-71 29t-29 71q0 42 29 71t71 29ZM320-240q-33 0-56.5-23.5T240-320v-480q0-33 23.5-56.5T320-880h480q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H320ZM160-80q-33 0-56.5-23.5T80-160v-560h80v560h560v80H160Z",
-        )
-    }
+    val LibraryMusic: ImageVector get() = EncoreGlyphs.LibraryOn
 
-    val Link: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Link",
-            pathData = "M440-280H280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h160v80H280q-50 0-85 35t-35 85q0 50 35 85t85 35h160v80ZM320-440v-80h320v80H320Zm200 160v-80h160q50 0 85-35t35-85q0-50-35-85t-85-35H520v-80h160q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H520Z",
-        )
-    }
+    val Link: ImageVector get() = EncoreGlyphs.Link
 
-    val Lyrics: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Lyrics",
-            pathData = "M240-400h160v-80H240v80Zm520-80q-50 0-85-35t-35-85q0-50 35-85t85-35q11 0 20.5 2t19.5 5v-207h160v80h-80v240q0 50-35 85t-85 35Zm-520-40h280v-80H240v80Zm0-120h280v-80H240v80Zm0 400L80-80v-720q0-33 23.5-56.5T160-880h440q33 0 56.5 23.5T680-800v17q-55 24-87.5 73.5T560-600q0 60 32.5 109.5T680-417v97q0 33-23.5 56.5T600-240H240Z",
-        )
-    }
+    val Lyrics: ImageVector get() = EncoreGlyphs.Lyrics
 
     val Menu: ImageVector by lazy {
         materialSymbol(
@@ -258,26 +123,11 @@ object MetrolistIconsFilled {
         )
     }
 
-    val MoreHoriz: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.MoreHoriz",
-            pathData = "M240-400q-33 0-56.5-23.5T160-480q0-33 23.5-56.5T240-560q33 0 56.5 23.5T320-480q0 33-23.5 56.5T240-400Zm240 0q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm240 0q-33 0-56.5-23.5T640-480q0-33 23.5-56.5T720-560q33 0 56.5 23.5T800-480q0 33-23.5 56.5T720-400Z",
-        )
-    }
+    val MoreHoriz: ImageVector get() = EncoreGlyphs.More
 
-    val MoreVert: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.MoreVert",
-            pathData = "M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z",
-        )
-    }
+    val MoreVert: ImageVector get() = EncoreGlyphs.MoreVertical
 
-    val Movie: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Movie",
-            pathData = "m380-300 280-180-280-180v360ZM160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Z",
-        )
-    }
+    val Movie: ImageVector get() = EncoreGlyphs.Video
 
     val MusicHistory: ImageVector by lazy {
         materialSymbol(
@@ -286,12 +136,7 @@ object MetrolistIconsFilled {
         )
     }
 
-    val MusicNote: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.MusicNote",
-            pathData = "M400-120q-66 0-113-47t-47-113q0-66 47-113t113-47q23 0 42.5 5.5T480-418v-422h240v160H560v400q0 66-47 113t-113 47Z",
-        )
-    }
+    val MusicNote: ImageVector get() = EncoreGlyphs.Song
 
     val NewReleases: ImageVector by lazy {
         materialSymbol(
@@ -300,26 +145,11 @@ object MetrolistIconsFilled {
         )
     }
 
-    val Pause: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Pause",
-            pathData = "M560-200v-560h160v560H560Zm-320 0v-560h160v560H240Z",
-        )
-    }
+    val Pause: ImageVector get() = EncoreGlyphs.Pause
 
-    val Person: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Person",
-            pathData = "M480-480q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47ZM160-160v-112q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v112H160Z",
-        )
-    }
+    val Person: ImageVector get() = EncoreGlyphs.Person
 
-    val PersonAdd: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.PersonAdd",
-            pathData = "M720-400v-120H600v-80h120v-120h80v120h120v80H800v120h-80Zm-360-80q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47ZM40-160v-112q0-34 17.5-62.5T104-378q62-31 126-46.5T360-440q66 0 130 15.5T616-378q29 15 46.5 43.5T680-272v112H40Z",
-        )
-    }
+    val PersonAdd: ImageVector get() = EncoreGlyphs.PersonAdd
 
     val PersonRemove: ImageVector by lazy {
         materialSymbol(
@@ -328,33 +158,13 @@ object MetrolistIconsFilled {
         )
     }
 
-    val PictureInPicture: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.PictureInPicture",
-            pathData = "M440-280h320v-240H440v240ZM160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Z",
-        )
-    }
+    val PictureInPicture: ImageVector get() = EncoreGlyphs.PictureInPicture
 
-    val PlayArrow: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.PlayArrow",
-            pathData = "M320-200v-560l440 280-440 280Z",
-        )
-    }
+    val PlayArrow: ImageVector get() = EncoreGlyphs.Play
 
-    val Podcasts: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Podcasts",
-            pathData = "M440-80v-331q-18-11-29-28.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 23-11 41t-29 28v331h-80ZM204-190q-57-55-90.5-129.5T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 86-33.5 161T756-190l-56-56q46-44 73-104.5T800-480q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 69 27 129t74 104l-57 57Zm113-113q-35-33-56-78.5T240-480q0-100 70-170t170-70q100 0 170 70t70 170q0 53-21 99t-56 78l-57-57q25-23 39.5-54t14.5-66q0-66-47-113t-113-47q-66 0-113 47t-47 113q0 36 14.5 66.5T374-360l-57 57Z",
-        )
-    }
+    val Podcasts: ImageVector get() = EncoreGlyphs.Podcasts
 
-    val PushPin: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.PushPin",
-            pathData = "M640 -480 720 -400V-320H520V-80L480 -40L440 -80V-320H240V-400L320 -480V-760H280V-840H680V-760H640V-480Z",
-        )
-    }
+    val PushPin: ImageVector get() = EncoreGlyphs.Pin
 
     val QuestionMark: ImageVector by lazy {
         materialSymbol(
@@ -363,47 +173,17 @@ object MetrolistIconsFilled {
         )
     }
 
-    val Radio: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Radio",
-            pathData = "M160-80q-33 0-56.5-23.5T80-160v-534l556-226 26 66-330 134h468q33 0 56.5 23.5T880-640v480q0 33-23.5 56.5T800-80H160Zm160-120q42 0 71-29t29-71q0-42-29-71t-71-29q-42 0-71 29t-29 71q0 42 29 71t71 29ZM160-520h480v-80h80v80h80v-120H160v120Z",
-        )
-    }
+    val Radio: ImageVector get() = EncoreGlyphs.Radio
 
-    val Refresh: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Refresh",
-            pathData = "M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z",
-        )
-    }
+    val Refresh: ImageVector get() = EncoreGlyphs.Refresh
 
-    val Remove: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Remove",
-            pathData = "M200-440v-80h560v80H200Z",
-        )
-    }
+    val Remove: ImageVector get() = EncoreGlyphs.Remove
 
-    val Repeat: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Repeat",
-            pathData = "M280-80 120-240l160-160 56 58-62 62h406v-160h80v240H274l62 62-56 58Zm-80-440v-240h486l-62-62 56-58 160 160-160 160-56-58 62-62H280v160h-80Z",
-        )
-    }
+    val Repeat: ImageVector get() = EncoreGlyphs.Repeat
 
-    val RepeatOne: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.RepeatOne",
-            pathData = "M460-360v-180h-60v-60h120v240h-60ZM280-80 120-240l160-160 56 58-62 62h406v-160h80v240H274l62 62-56 58Zm-80-440v-240h486l-62-62 56-58 160 160-160 160-56-58 62-62H280v160h-80Z",
-        )
-    }
+    val RepeatOne: ImageVector get() = EncoreGlyphs.RepeatOne
 
-    val Search: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Search",
-            pathData = "M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z",
-        )
-    }
+    val Search: ImageVector get() = EncoreGlyphs.Search
 
     val SearchOff: ImageVector by lazy {
         materialSymbol(
@@ -412,47 +192,17 @@ object MetrolistIconsFilled {
         )
     }
 
-    val Settings: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Settings",
-            pathData = "m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm112-260q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Z",
-        )
-    }
+    val Settings: ImageVector get() = EncoreGlyphs.Settings
 
-    val Share: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Share",
-            pathData = "M720-80q-50 0-85-35t-35-85q0-7 1-14.5t3-13.5L322-392q-17 15-38 23.5t-44 8.5q-50 0-85-35t-35-85q0-50 35-85t85-35q23 0 44 8.5t38 23.5l282-164q-2-6-3-13.5t-1-14.5q0-50 35-85t85-35q50 0 85 35t35 85q0 50-35 85t-85 35q-23 0-44-8.5T638-672L356-508q2 6 3 13.5t1 14.5q0 7-1 14.5t-3 13.5l282 164q17-15 38-23.5t44-8.5q50 0 85 35t35 85q0 50-35 85t-85 35Z",
-        )
-    }
+    val Share: ImageVector get() = EncoreGlyphs.Share
 
-    val Shuffle: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Shuffle",
-            pathData = "M560-160v-80h104L537-367l57-57 126 126v-102h80v240H560Zm-344 0-56-56 504-504H560v-80h240v240h-80v-104L216-160Zm151-377L160-744l56-56 207 207-56 56Z",
-        )
-    }
+    val Shuffle: ImageVector get() = EncoreGlyphs.Shuffle
 
-    val SkipNext: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.SkipNext",
-            pathData = "M660-240v-480h80v480h-80Zm-440 0v-480l360 240-360 240Z",
-        )
-    }
+    val SkipNext: ImageVector get() = EncoreGlyphs.Next
 
-    val SmartDisplay: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.SmartDisplay",
-            pathData = "m380-300 280-180-280-180v360ZM160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Z",
-        )
-    }
+    val SmartDisplay: ImageVector get() = EncoreGlyphs.Video
 
-    val Speed: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Speed",
-            pathData = "M418-340q25 25 63 23.5t55-27.5l224-336-336 224q-26 18-28.5 54.5T418-340ZM204-160q-22 0-40.5-9.5T134-198q-26-47-40-97.5T80-400q0-83 31.5-156T197-683q54-54 127-85.5T480-800q82 0 154 31t126 84.5q54 53.5 86 125T879-406q1 55-12.5 107.5T825-198q-11 19-29.5 28.5T755-160H204Z",
-        )
-    }
+    val Speed: ImageVector get() = EncoreGlyphs.Speed
 
     val SsidChart: ImageVector by lazy {
         materialSymbol(
@@ -461,12 +211,7 @@ object MetrolistIconsFilled {
         )
     }
 
-    val Star: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Star",
-            pathData = "m233-120 65-281L80-590l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Z",
-        )
-    }
+    val Star: ImageVector get() = EncoreGlyphs.Star
 
     val Stop: ImageVector by lazy {
         materialSymbol(
@@ -475,19 +220,9 @@ object MetrolistIconsFilled {
         )
     }
 
-    val Sync: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.Sync",
-            pathData = "M160-160v-80h110l-16-14q-49-49-71.5-106.5T160-478q0-111 66.5-197.5T400-790v84q-72 26-116 88.5T240-478q0 45 17 87.5t53 78.5l10 10v-98h80v240H160Zm400-10v-84q72-26 116-88.5T720-482q0-45-17-87.5T650-648l-10-10v98h-80v-240h240v80H690l16 14q49 49 71.5 106.5T800-482q0 111-66.5 197.5T560-170Z",
-        )
-    }
+    val Sync: ImageVector get() = EncoreGlyphs.Sync
 
-    val ThumbDown: ImageVector by lazy {
-        materialSymbol(
-            name = "Filled.ThumbDown",
-            pathData = "M240-840h400v520L360-40l-50-50q-7-7-11.5-19t-4.5-23v-14l44-174H120q-32 0-56-24t-24-56v-80q0-7 1.5-15t4.5-15l120-282q9-20 30-34t44-14Zm480 520v-520h160v520H720Z",
-        )
-    }
+    val ThumbDown: ImageVector get() = EncoreGlyphs.ThumbDown
 
     val Verified: ImageVector by lazy {
         materialSymbol(

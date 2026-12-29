@@ -2,6 +2,14 @@
 
 package com.metrolist.shared.ui.navigation
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import com.metrolist.shared.ui.encore.EncoreSpectrum
+import androidx.compose.foundation.layout.height
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -29,10 +37,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -375,6 +381,7 @@ fun <T> AdaptiveNavigationScaffold(
                     onSelect = onSelect,
                     editingHeader = railEditingHeader,
                     isEditing = isEditing,
+                    named = navigationSuiteType == NavigationSuiteType.WideNavigationRailExpanded,
                     onReorderFinished = onReorderFinished,
                     onToggleVisibility = onToggleVisibility,
                 )
@@ -384,7 +391,7 @@ fun <T> AdaptiveNavigationScaffold(
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .then(if (desktopRail) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier),
+                        .then(if (desktopRail) Modifier.background(MaterialTheme.colorScheme.background) else Modifier),
                 ) {
                     Box(Modifier.fillMaxSize().then(if (floatingBar || slimBar) Modifier.clipToBounds() else Modifier)) {
                         // Custom navigation layouts use the same content color as a Material surface.
@@ -434,12 +441,13 @@ private fun <T> DesktopWideNavigationRail(
     onSelect: (T) -> Unit,
     editingHeader: @Composable () -> Unit,
     isEditing: Boolean,
+    named: Boolean,
     onReorderFinished: ((List<T>) -> Unit)?,
     onToggleVisibility: ((T) -> Unit)?,
 ) {
     val showEditor = isEditing && onReorderFinished != null && onToggleVisibility != null
     val animatedWidth by animateDpAsState(
-        targetValue = if (showEditor) WideNavigationRailExpandedWidth else WideNavigationRailCollapsedWidth,
+        targetValue = if (showEditor || named) WideNavigationRailExpandedWidth else WideNavigationRailCollapsedWidth,
         animationSpec =
             spring(
                 dampingRatio = 0.82f,
@@ -453,7 +461,7 @@ private fun <T> DesktopWideNavigationRail(
             Modifier
                 .width(animatedWidth)
                 .fillMaxHeight(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.background,
     ) {
         Box(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WideNavigationRailDefaults.windowInsets),
@@ -476,6 +484,10 @@ private fun <T> DesktopWideNavigationRail(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     visibleItems.forEach { item ->
+                        if (named) {
+                            NamedRailItem(item, item.key == selectedKey) { onSelect(item.key) }
+                            return@forEach
+                        }
                         RailItem(
                             item = item,
                             selected = item.key == selectedKey,
@@ -485,6 +497,31 @@ private fun <T> DesktopWideNavigationRail(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun <T> NamedRailItem(
+    item: AdaptiveNavigationItem<T>,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .height(44.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(ink.copy(alpha = if (selected) 0.08f else 0f))
+            .selectable(selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (selected) item.selectedIcon else item.icon, null, Modifier.size(20.dp), tint = ink.copy(alpha = if (selected) 1f else 0.7f))
+        Text(item.label, Modifier.weight(1f), color = ink.copy(alpha = if (selected) 1f else 0.7f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (selected) Box(Modifier.size(14.dp, 2.dp).background(EncoreSpectrum.line(ink), CircleShape))
     }
 }
 

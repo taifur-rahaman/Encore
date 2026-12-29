@@ -1,6 +1,6 @@
 package com.metrolist.shared.viewmodels
 
-import com.metrolist.shared.api.lastfm.LASTFM_PLACEHOLDER_HASH
+import com.metrolist.shared.api.lastfm.isLastFmPlaceholder
 import com.metrolist.shared.state.GlobalInnerTube
 import com.metrolist.shared.utils.Logger
 import io.ktor.client.HttpClient
@@ -26,6 +26,8 @@ data class LastFmArtistData(
     val photos: List<ArtistPhoto> = emptyList(),
     val tags: List<String> = emptyList(),
     val summary: String? = null,
+    /** The page the summary comes from: Wikipedia or Last.fm. */
+    val summaryUrl: String? = null,
     val listeners: String? = null,
     val scrobbles: String? = null,
     val similarArtists: List<String> = emptyList(),
@@ -35,7 +37,7 @@ internal fun mergeLastFmArtistPhotos(vararg sources: List<String>): List<String>
     sources
         .asSequence()
         .flatten()
-        .filter { it.isNotBlank() && !it.contains(LASTFM_PLACEHOLDER_HASH) }
+        .filter { it.isNotBlank() && !isLastFmPlaceholder(it) }
         .distinct()
         .toList()
 

@@ -3,6 +3,11 @@ package com.metrolist.android.playback
 import android.os.SystemClock
 import androidx.compose.runtime.snapshotFlow
 import com.metrolist.shared.cast.CastState
+import com.metrolist.shared.encore.EncoreLoop
+import com.metrolist.shared.encore.PlayReason
+import com.metrolist.shared.encore.PlayRecorder
+import com.metrolist.shared.encore.PlayerSample
+import com.metrolist.shared.encore.toPlayedSong
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.playback.ListeningHistoryClock
 import com.metrolist.shared.settings.Settings
@@ -13,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +32,9 @@ internal class AndroidListeningHistory(
     private val recordPlay: suspend (SongItem, Long) -> Unit,
     private val nowMs: () -> Long = SystemClock::elapsedRealtime,
     private val writerScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    // Encore's own log keeps every play, including the short ones dropped below.
+    private val plays: PlayRecorder? = null,
+    private val repeat: () -> String = { "off" },
 ) {
     private var pendingWrite: Job? = null
     private var listeningSongId: String? = null
@@ -52,6 +61,7 @@ internal class AndroidListeningHistory(
         enabled = value
         reportingEnabledState.value = value
         if (!value) {
+            plays?.stop()
             tailSong = null
             tailClock = null
             listeningSongId = null
@@ -64,6 +74,7 @@ internal class AndroidListeningHistory(
             lastListeningSong = song
             listeningClock.reset()
             listeningIsPlaying = isPlaybackActive(player, castState)
+            plays?.switchTo(song?.toPlayedSong(), listeningIsPlaying, song?.queueSourceTitle, song?.queuePlaylistId)
             listeningClock.update(listeningIsPlaying, Settings.shared.pauseListenHistory)
         }
     }
@@ -83,6 +94,12 @@ internal class AndroidListeningHistory(
         scope.launch {
             player.fadingOutSongId.collect(::onFadingOutSongChanged)
         }
+        scope.launch {
+            while (true) {
+                delay(500)
+                samplePlay()
+            }
+        }
     }
 
     // A route change that reissues the current song keeps its session, so one play is not recorded twice.
@@ -99,8 +116,10 @@ internal class AndroidListeningHistory(
         if (!enabled) return
         if (newPlayback || song?.id != listeningSongId) {
             val outgoing = lastListeningSong
+            var fadingOut = false
             val tailPlayedMs = outgoing?.takeIf { tailSong == null }?.let { player.fadingOutPlayedSampler(it.id) }
             if (outgoing != null && tailPlayedMs != null) {
+                fadingOut = true
                 tailSong = outgoing
                 // The wall clock stops where the player reading starts, so no interval is counted twice.
                 tailClock = listeningClock.also { it.followPlayed(tailPlayedMs) }
@@ -111,13 +130,18 @@ internal class AndroidListeningHistory(
             }
             lastListeningSong = song
             listeningSongId = song?.id
+            plays?.switchTo(song?.toPlayedSong(), playing = false, song?.queueSourceTitle, song?.queuePlaylistId, fadingOut)
+        } else if (song != null && song != lastListeningSong) {
+            plays?.describe(song.toPlayedSong())
         }
+        plays?.setPlaying(playing, buffering = !playing && player.wantsPlayback)
         listeningIsPlaying = playing
         listeningClock.update(playing, Settings.shared.pauseListenHistory)
     }
 
     @Synchronized
     internal fun onHistoryPausedChanged(paused: Boolean) {
+        plays?.setHistoryPaused(paused)
         listeningClock.update(enabled && listeningIsPlaying, paused)
         tailClock?.setHistoryPaused(paused)
     }
@@ -129,6 +153,7 @@ internal class AndroidListeningHistory(
 
     private fun finishTailSession() {
         val song = tailSong ?: return
+        plays?.tailEnded()
         val playTime = tailClock?.elapsedMs() ?: 0L
         tailSong = null
         tailClock = null
@@ -161,11 +186,33 @@ internal class AndroidListeningHistory(
 
     @Synchronized
     fun flush(): Job? {
+        plays?.stop(PlayReason.CLOSED)
         finishTailSession()
         finishSession()
         val write = pendingWrite
         if (write == null) writerScope.cancel() else write.invokeOnCompletion { writerScope.cancel() }
         return write
+    }
+
+    private fun samplePlay() {
+        if (!enabled) return
+        val songId = listeningSongId ?: return
+        val cast = castState.value
+        // Between songs the player still reports the previous position.
+        if (!cast.isConnected && (player.currentSong.value?.id != songId || player.queueRequestPending.value)) return
+        val position = if (cast.isConnected) cast.positionMs else player.getRealtimePositionMs()
+        EncoreLoop.check(songId, position)?.let { if (!cast.isConnected) player.seekTo(it) }
+        plays?.sample(
+            PlayerSample(
+                songId = songId,
+                positionMs = position,
+                durationMs = if (cast.isConnected) cast.durationMs else player.duration.value,
+                speed = if (cast.isConnected) 1f else player.playbackSpeed.value,
+                volume = player.volume.value,
+                shuffle = player.shuffleEnabled.value,
+                repeat = repeat(),
+            ),
+        )
     }
 
     private suspend fun recordLocalPlayIfQualified(

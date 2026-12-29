@@ -151,7 +151,7 @@ internal fun PlayerBottomControls(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             } else {
-                Spacer(modifier = Modifier.height(if (compactHandleSpace) 8.dp else 16.dp))
+                if (!compactHandleSpace) Spacer(modifier = Modifier.height(16.dp))
             }
         }
         Row(
@@ -204,33 +204,9 @@ internal fun PlayerBottomControls(
                     isLyricsActive = isLyricsVisible,
                     isQueueActive = false,
                     compact = false,
-                    onShuffleClick =
-                        onToggleShuffle?.takeUnless { isListenTogetherGuest }?.let { toggleShuffle ->
-                            {
-                                Logger.d("Haptics", "Trigger PlayerScreen shuffle button click")
-                                hapticManager.toggle(!isShuffleOn)
-                                toggleShuffle()
-                            }
-                        },
-                    isShuffled = isShuffleOn,
-                    onRepeatClick =
-                        if (!isListenTogetherGuest) {
-                            {
-                                Logger.d("Haptics", "Trigger PlayerScreen repeat button click")
-                                hapticManager.perform(HapticEvent.PRESS)
-                                onToggleRepeat()
-                            }
-                        } else {
-                            null
-                        },
-                    repeatMode =
-                        when (repeatMode) {
-                            1 -> RepeatMode.ONE
-                            2 -> RepeatMode.ALL
-                            else -> RepeatMode.OFF
-                        },
+                    // Shuffle and repeat sit beside Play; an unset sleep timer is in the More menu.
                     onSleepTimerClick =
-                        if (showSleepTimerButton && !isListenTogetherGuest) {
+                        if (sleepTimerState.isActive && !isListenTogetherGuest) {
                             {
                                 hapticManager.perform(HapticEvent.PRESS)
                                 onShowSleepTimer()

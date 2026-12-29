@@ -95,6 +95,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.playback.PlayerState
+import com.metrolist.shared.ui.encore.EncoreDimmer
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.close_fullscreen_player
 import com.metrolist.shared.generated.resources.exit_expanded_mode
@@ -486,6 +487,7 @@ private fun FullscreenBackdropLayer(
 
         PlayerBackgroundStyle.BLURRED_ARTWORK -> {
             BlurredArtworkBackdrop()
+            EncoreDimmer()
         }
 
         PlayerBackgroundStyle.LIQUID -> {

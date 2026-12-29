@@ -29,10 +29,13 @@ object XdgUtils {
         fallback: String,
     ): File {
         val env = System.getenv(variable)
-        return if (env != null && File(env).isAbsolute) {
-            File(env)
-        } else {
-            File(System.getProperty("user.home"), fallback)
-        }
+        val home =
+            if (env != null && File(env).isAbsolute) {
+                File(env)
+            } else {
+                File(System.getProperty("user.home"), fallback)
+            }
+        // Encore's own folder, so an installed Metrolist never shares its library, settings or lock.
+        return File(home, "encore")
     }
 }

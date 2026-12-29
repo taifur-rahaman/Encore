@@ -89,9 +89,9 @@ import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import coil3.request.SuccessResult
 import com.metrolist.shared.api.lastfm.LastFM
+import com.metrolist.shared.encore.ArtistBio
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.artist_about_title
-import com.metrolist.shared.generated.resources.artist_lastfm_biography
 import com.metrolist.shared.generated.resources.artist_lastfm_listeners
 import com.metrolist.shared.generated.resources.artist_lastfm_read_more
 import com.metrolist.shared.generated.resources.artist_lastfm_scrobbles
@@ -101,16 +101,15 @@ import com.metrolist.shared.generated.resources.artist_similar_artists
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.could_not_load_info
 import com.metrolist.shared.generated.resources.genres
-import com.metrolist.shared.generated.resources.lastfm_link_text
-import com.metrolist.shared.generated.resources.lastfm_profile_hint
 import com.metrolist.shared.generated.resources.loading
-import com.metrolist.shared.generated.resources.no_bio_hint
 import com.metrolist.shared.generated.resources.no_bio_title
 import com.metrolist.shared.generated.resources.show_less
 import com.metrolist.shared.generated.resources.show_more
 import com.metrolist.shared.generated.resources.subscribers
 import com.metrolist.shared.generated.resources.total_views
 import com.metrolist.shared.model.ArtistItem
+import com.metrolist.shared.model.YTItem
+import com.metrolist.shared.ui.encore.artistWorks
 import com.metrolist.shared.ui.components.ExpandableText
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.loadingShimmer
@@ -133,6 +132,7 @@ fun AboutArtistContent(
     info: ArtistItem?,
     uiState: AboutArtistViewModel.AboutArtistUiState,
     photoActions: ArtistPhotoActions? = null,
+    sections: Map<String, List<YTItem>> = emptyMap(),
     bottomContentPadding: Dp = 0.dp,
     onBackClick: () -> Unit,
 ) {
@@ -146,7 +146,11 @@ fun AboutArtistContent(
         if (!navigating) galleryPhotos = availablePhotos
     }
     val data = uiState.lastFmData
-    val loading = uiState.isLoading && uiState.lastFmData == null
+    // What YouTube already told us is shown at once; only an empty page waits.
+    val loading = uiState.isLoading && uiState.lastFmData == null && info == null
+    val bio = ArtistBio.best(info?.description, data?.summary)
+    val facts = remember(sections, info?.id) { info?.let { ArtistBio.facts(it.id, artistName, sections) } }
+    val bioPage = data?.summaryUrl?.takeIf { bio == data.summary }
     val galleryState = rememberCarouselState { galleryPhotos.size }
     val context = LocalPlatformContext.current
     val imageLoader = SingletonImageLoader.get(context)
@@ -401,10 +405,12 @@ fun AboutArtistContent(
             }
             val monthlyAudience = parseAudienceCount(info?.monthlyListeners)
             val subscribers = parseAudienceCount(info?.subscribers)
+            // A handful of listeners says nothing about an artist.
+            val known = (data?.listeners?.filter(Char::isDigit)?.toLongOrNull() ?: 0) >= 100
             val stats =
                 listOf(
-                    Res.string.artist_lastfm_listeners to data?.listeners,
-                    Res.string.artist_lastfm_scrobbles to data?.scrobbles,
+                    Res.string.artist_lastfm_listeners to data?.listeners.takeIf { known },
+                    Res.string.artist_lastfm_scrobbles to data?.scrobbles.takeIf { known },
                     Res.string.artist_monthly_audience.takeIf { monthlyAudience?.isCountOnly == true } to monthlyAudience?.text,
                     Res.string.subscribers.takeIf { subscribers?.isCountOnly == true } to subscribers?.text,
                 ).filter { !it.second.isNullOrBlank() }
@@ -452,40 +458,32 @@ fun AboutArtistContent(
                     }
                 }
             }
-            if (!data?.summary.isNullOrBlank()) {
-                item(key = "lastfm_bio", contentType = "lastfm_bio") {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 24.dp)) {
-                        Text(
-                            stringResource(Res.string.artist_lastfm_biography),
-                            style = MaterialTheme.typography.titleLargeEmphasized,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        ExpandableText(
-                            text = data.summary,
-                            collapsedMaxLines = 6,
-                            showMoreText = stringResource(Res.string.show_more),
-                            showLessText = stringResource(Res.string.show_less),
-                        )
-                        TextButton(onClick = {
-                            openLastFm(artistName)
-                        }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.artist_lastfm_read_more)) }
-                    }
-                }
-            }
-            if (!info?.description.isNullOrBlank()) {
+            (bio ?: facts)?.let { text ->
                 item(key = "description", contentType = "description") {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 24.dp)) {
                         Text(stringResource(Res.string.artist_about_title), style = MaterialTheme.typography.titleLargeEmphasized)
                         Spacer(Modifier.height(12.dp))
                         ExpandableText(
-                            text = info.description,
-                            collapsedMaxLines = 6,
+                            text = text,
+                            collapsedMaxLines = 12,
                             showMoreText = stringResource(Res.string.show_more),
                             showLessText = stringResource(Res.string.show_less),
                         )
+                        bioPage?.let { url ->
+                            TextButton(onClick = { runCatching { uriHandler.openUri(url) } }, shapes = ButtonDefaults.shapes()) { Text(if ("wikipedia.org" in url) "From Wikipedia" else stringResource(Res.string.artist_lastfm_read_more)) }
+                        }
+                        if (bio == null && !uiState.isLoading) {
+                            Text(
+                                "Nobody has written a biography yet. This comes from the artist's YouTube Music page.",
+                                Modifier.padding(top = 8.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
+            info?.let { artistWorks(it.id, artistName, sections) }
             if (!data?.similarArtists.isNullOrEmpty()) {
                 item(key = "similar", contentType = "similar") {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 24.dp)) {
@@ -512,13 +510,12 @@ fun AboutArtistContent(
                     }
                 }
             }
-            if (info?.description.isNullOrBlank() && data?.summary.isNullOrBlank()) {
+            if (bio == null && facts == null && !uiState.isLoading) {
                 item(key = "no_bio_hint", contentType = "no_bio_hint") {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 24.dp)) {
-                        LastfmHintCard(
+                        NoBioCard(
                             title = stringResource(if (uiState.hasError) Res.string.could_not_load_info else Res.string.no_bio_title),
-                            bodyText = stringResource(if (uiState.hasError) Res.string.lastfm_profile_hint else Res.string.no_bio_hint),
-                            artistName = artistName,
+                            bodyText = "Neither YouTube Music nor Wikipedia has anything about this artist.",
                         )
                     }
                 }
@@ -630,14 +627,10 @@ private val CAROUSEL_SMALL_ITEM = 32.dp
 private val CAROUSEL_SPACING = 12.dp
 
 @Composable
-private fun LastfmHintCard(
+private fun NoBioCard(
     title: String,
     bodyText: String,
-    artistName: String,
 ) {
-    val uriHandler = LocalUriHandler.current
-    val lastfmUrl = LastFM.artistPageUrl(artistName)
-
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -655,16 +648,6 @@ private fun LastfmHintCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TextButton(
-                onClick = {
-                    runCatching { uriHandler.openUri(lastfmUrl) }
-                        .onFailure { Logger.w(TAG, "unable to open Last.fm profile", it) }
-                },
-                modifier = Modifier.align(Alignment.End),
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(stringResource(Res.string.lastfm_link_text))
-            }
         }
     }
 }

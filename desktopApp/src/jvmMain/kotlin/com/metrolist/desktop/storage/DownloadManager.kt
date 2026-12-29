@@ -463,7 +463,7 @@ object DownloadManager {
 
     private const val RANGE_CHUNK_BYTES = 1024L * 1024L
 
-    private suspend fun downloadUrl(
+    internal suspend fun downloadUrl(
         url: String,
         baseName: String,
         isImage: Boolean,

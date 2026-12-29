@@ -22,6 +22,7 @@ import com.metrolist.shared.api.lyrics.romanizer.LyricsRomanizer
 import com.metrolist.shared.api.lyrics.romanizer.prepareRomanizationDictionaries
 import com.metrolist.shared.db.daos.DatabaseDao
 import com.metrolist.shared.db.entities.LyricsEntity
+import com.metrolist.shared.encore.EncoreLyrics
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.model.LyricsProvider
 import com.metrolist.shared.model.LyricsProviderResult
@@ -371,7 +372,7 @@ class LyricsRepository(
         cachedLyricsResult(
             databaseDao?.cachedLyrics(videoId),
             automaticLyricsProviders(preferredProviders, isVideoContext),
-        )
+        ) ?: EncoreLyrics.find(videoId)
 
     private fun cachedLyricsResult(
         entity: LyricsEntity?,
@@ -388,6 +389,7 @@ class LyricsRepository(
                     (it.isLegacyProtected || isLocalLyricsProvider(it.provider) || usableProviderLyrics(LyricsUtils.parseLyrics(it.lyrics)))
             }?.let { LyricsWithProviderModel(it.lyrics, it.provider, isUserSelected = it.isUserSelected || it.isLegacyProtected) }
 
+    /** What the sources have, or else what the PC wrote by listening. */
     suspend fun getLyrics(
         videoId: String,
         title: String,
@@ -399,6 +401,22 @@ class LyricsRepository(
         isVideoContext: Boolean = false,
         ignoreVideoIdentity: Boolean = false,
         onLyricsAvailable: suspend (LyricsWithProviderModel) -> Unit = {},
+    ): LyricsWithProviderModel? =
+        lookUpLyrics(
+            videoId, title, artist, duration, album, preferredProviders, skipCache, isVideoContext, ignoreVideoIdentity, onLyricsAvailable,
+        ) ?: EncoreLyrics.find(videoId).takeUnless { ignoreVideoIdentity }
+
+    private suspend fun lookUpLyrics(
+        videoId: String,
+        title: String,
+        artist: String,
+        duration: Long?,
+        album: String?,
+        preferredProviders: List<LyricsProvider>,
+        skipCache: Boolean,
+        isVideoContext: Boolean,
+        ignoreVideoIdentity: Boolean,
+        onLyricsAvailable: suspend (LyricsWithProviderModel) -> Unit,
     ): LyricsWithProviderModel? {
         getUserLyrics(videoId)?.let { return LyricsWithProviderModel(it, USER_LYRICS_PROVIDER, isUserSelected = true) }
         val lookupVideoId = videoId.takeUnless { ignoreVideoIdentity }
@@ -681,10 +699,11 @@ class LyricsRepository(
         preferredProviders: List<LyricsProvider>,
         isVideoContext: Boolean = false,
     ): Long? =
+        // A caller stops at a known miss, and would never see the lyrics written here.
         cachedMissExpiry(
             databaseDao?.cachedLyrics(videoId),
             lyricsLookupKey(videoId, title, artist, duration, album, preferredProviders, isVideoContext),
-        )
+        ).takeIf { EncoreLyrics.find(videoId) == null }
 
     private fun cachedMissExpiry(
         entity: LyricsEntity?,

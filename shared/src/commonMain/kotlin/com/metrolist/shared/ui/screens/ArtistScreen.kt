@@ -2,6 +2,8 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.encore.ArtistBio
+import com.metrolist.shared.ui.encore.ArtistAndYou
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -646,6 +648,11 @@ private fun ArtistScreenContent(
                     ArtistLoadingSections(isWide, isMedium)
                 }
             } else {
+                item(key = "artist_and_you", contentType = "you") {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                        ArtistAndYou(artist.id, artist.title, Modifier.widthIn(max = ContentMaxWidth).padding(horizontal = if (isWide) 24.dp else 16.dp).padding(top = 16.dp))
+                    }
+                }
                 renderArtistSections(
                     artistId = artist.id,
                     topTracksSection = topTracksSection,
@@ -676,7 +683,7 @@ private fun ArtistScreenContent(
                                 item(key = "artist_about", contentType = "about") {
                                     ArtistAboutCard(
                                         artist = artist,
-                                        description = description,
+                                        description = description?.takeIf(String::isNotBlank) ?: remember(sections) { ArtistBio.facts(artist.id, artist.title, sections) },
                                         imageUrl = aboutImageUrl,
                                         isWide = isWide,
                                         descriptionLines = if (isMedium) 2 else 4,
@@ -2399,8 +2406,27 @@ private fun ArtistAboutCard(
                 onClick = onClick,
                 modifier = artistCardModifier(isWide).navigationPageSource(),
                 shape = RoundedCornerShape(28.dp),
-                color = if (photoUrl.isNullOrBlank()) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent,
+                color = if (isWide || photoUrl.isNullOrBlank()) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent,
             ) {
+                // A strip as wide as the window would cut through the face.
+                if (isWide && !photoUrl.isNullOrBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ArtistAboutPhoto(
+                            url = photoUrl,
+                            gradient = { 0f },
+                            modifier = Modifier.artistPhotoNavTransition(photoUrl, RoundedCornerShape(28.dp)).size(340.dp),
+                            alignment = BiasAlignment(0f, -0.44f),
+                        )
+                        ArtistAboutCardText(artist, description, 8, Modifier.artistPhotoNavOverlayContent().weight(1f).padding(32.dp))
+                        Icon(
+                            MetrolistIcons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.padding(end = 28.dp).size(28.dp),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    return@Surface
+                }
                 Box(contentAlignment = Alignment.BottomStart) {
                     if (!photoUrl.isNullOrBlank()) {
                         val gradient by navGradientStrength(settled = 1f)

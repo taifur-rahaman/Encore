@@ -44,6 +44,7 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.state.GlobalYouTubeRepository
+import com.metrolist.shared.ui.encore.EncoreStatsScreen
 import com.metrolist.shared.ui.menu.cursorContextMenu
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
 import com.metrolist.shared.ui.playback.LocalPlaybackController
@@ -71,6 +72,12 @@ import org.koin.compose.koinInject
 
 @Composable
 fun StatsScreen() {
+    var classic by rememberSaveable { mutableStateOf(false) }
+    if (classic) ClassicStatsScreen(onNavigateBack = { classic = false }) else EncoreStatsScreen(onOpenClassic = { classic = true })
+}
+
+@Composable
+private fun ClassicStatsScreen(onNavigateBack: () -> Unit) {
     val exportLabel = stringResource(Res.string.statistics_save_image)
     val loadFailedMessage = stringResource(Res.string.statistics_load_failed)
     val songMenu = rememberCursorContextMenuState()
@@ -195,6 +202,7 @@ fun StatsScreen() {
         }
     }
     StatisticsScreen(
+        onNavigateBack = onNavigateBack,
         onOpenWrapped = { showWrapped = true },
         exportLabel = exportLabel,
         onExport = { saveImage(it, exportLabel, "metrolist-statistics.png") },

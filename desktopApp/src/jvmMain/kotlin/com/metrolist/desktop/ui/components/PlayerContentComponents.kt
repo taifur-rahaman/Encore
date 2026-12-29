@@ -2,6 +2,9 @@
 
 package com.metrolist.desktop.ui.components
 
+import com.metrolist.shared.ui.encore.rememberBestPart
+import com.metrolist.shared.ui.encore.TransportModes
+import com.metrolist.shared.ui.components.playerControlContentColor
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -80,6 +84,7 @@ import com.metrolist.desktop.state.content.PlaylistAlbumState
 import com.metrolist.desktop.state.playback.ListenTogetherState
 import com.metrolist.desktop.state.playback.LyricsState
 import com.metrolist.desktop.state.playback.PlayerState
+import com.metrolist.shared.encore.toPlayedSong
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.cast
 import com.metrolist.shared.generated.resources.cd_playback_position
@@ -129,6 +134,8 @@ import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.components.playerControlAlpha
 import com.metrolist.shared.ui.components.playerControlBlend
 import com.metrolist.shared.ui.components.sliders.MetroProgressTransitionState
+import com.metrolist.shared.ui.encore.EncoreSongButton
+import com.metrolist.shared.ui.encore.coverScale
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.CursorContextMenuState
 import com.metrolist.shared.ui.menu.cursorContextMenu
@@ -139,14 +146,14 @@ import com.metrolist.shared.ui.player.PlayerArtworkCornerRadius
 import com.metrolist.shared.ui.player.PlayerArtworkShape
 import com.metrolist.shared.utils.ShareUrls
 import com.metrolist.shared.utils.formatDuration
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.abs
-import kotlin.time.Duration.Companion.milliseconds
 
 /** Dialogs opened from the expanded player, shared by its stacked and two-pane layouts. */
 @Stable
@@ -209,7 +216,7 @@ internal fun hasFullscreenPlayerArtwork(): Boolean =
     Settings.shared.playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN && !PlayerState.currentArtworkUrl.isNullOrBlank()
 
 internal fun playerArtworkRatio(currentTrack: SongItem?): Float =
-    if (PlayerState.animatedCoverUrl != null) 1f else (currentTrack?.previewAspectRatio ?: 1f).coerceAtLeast(1f)
+    if (hasFullscreenPlayerArtwork()) (currentTrack?.previewAspectRatio ?: 1f).coerceAtLeast(1f) else 1f
 
 @Composable
 fun FullscreenArtwork(
@@ -237,7 +244,7 @@ fun FullscreenArtwork(
                     ?.previewThumbnailUrl
             }
         }
-        val contentScale = if (Settings.shared.cropAlbumArt) ContentScale.Crop else ContentScale.Fit
+        val contentScale = coverScale(PlayerState.currentArtworkUrl)
         AsyncImage(
             url = PlayerState.currentArtworkUrl ?: "",
             artworkPreview = PlayerState.artworkPreview,
@@ -301,7 +308,6 @@ fun PlayerTrackHeader(
             Text(
                 currentTrack?.title ?: stringResource(Res.string.not_playing),
                 style = titleStyle,
-                fontWeight = FontWeight.Bold,
                 color = metadataColor,
                 maxLines = 1,
                 softWrap = false,
@@ -354,8 +360,8 @@ private fun PlayerDisplayHeader(
     titleViewport: LayoutBoundsHolder?,
 ) {
     var titleVisible by remember { mutableStateOf(false) }
-    val titleStyle = MaterialTheme.typography.displayLargeEmphasized
-    val artistStyle = MaterialTheme.typography.headlineSmall
+    val titleStyle = MaterialTheme.typography.displayMedium
+    val artistStyle = MaterialTheme.typography.titleLarge
     val artistScale = scale.coerceIn(0.75f, 1.5f)
     val onMetadataPlaced = LocalPlayerMetadataPlaced.current
     Column(Modifier.fillMaxWidth().onGloballyPositioned { onMetadataPlaced?.invoke(it) }) {
@@ -366,7 +372,6 @@ private fun PlayerDisplayHeader(
                     fontSize = maxOf(titleStyle.fontSize.value * scale, MaterialTheme.typography.titleLarge.fontSize.value).sp,
                     lineHeight = 1.2.em,
                 ),
-            fontWeight = FontWeight.Bold,
             color = textColor,
             maxLines = 1,
             softWrap = false,
@@ -415,6 +420,8 @@ private fun TrackLikeShareButtons(
     currentTrack: SongItem?,
     height: Dp = 40.dp,
 ) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    EncoreSongButton(currentTrack?.toPlayedSong(), playerControlContentColor(), size = height)
     PlayerLikeShareButtons(
         isLiked = currentTrack?.let { SongLikeState.isLikedAsState(it.id) } == true,
         onLikeClick = { currentTrack?.let { PlayerState.toggleLike(it) } },
@@ -427,6 +434,7 @@ private fun TrackLikeShareButtons(
         buttonWidth = height + 8.dp,
         iconSize = height * BUTTON_ICON_RATIO,
     )
+    }
 }
 
 @Composable
@@ -442,7 +450,7 @@ private fun Modifier.openAlbumOnClick(currentTrack: SongItem?): Modifier =
     }
 
 /** Icon size of the like, share and menu buttons as a share of their height, the same as in [DesktopPlayerConnectedButtonGroup]. */
-private const val BUTTON_ICON_RATIO = 0.6f
+private const val BUTTON_ICON_RATIO = 0.5f
 
 /** Grows with the player, but only until the nine buttons of the bottom row still fit [controlsWidth]. */
 private fun wideButtonHeight(
@@ -560,14 +568,7 @@ fun PlayerTransportControls(
             onTogglePlay = { PlayerState.togglePlay() },
             onSkipNext = { PlayerState.skipNext() },
             buttonHeight = buttonHeight,
-            showLabels = showLabels,
-            sideButtonContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            sideButtonContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            centerButtonContainerColor = MaterialTheme.colorScheme.primary,
-            centerButtonContentColor = MaterialTheme.colorScheme.onPrimary,
-            useRoundedRect = Settings.shared.useRoundedRectPlayButton,
-            iconSize = iconSize,
-            labelStyle = labelStyle,
+            modes = TransportModes(PlayerState.shuffleEnabled, PlayerState::toggleShuffle, PlayerState.repeatMode, PlayerState::cycleRepeatMode),
             modifier = modifier,
         )
     }
@@ -587,8 +588,7 @@ private fun secondaryOverflow(
     val fixedButtons = if (isClassic) 1 else 3
     val actions =
         listOfNotNull(
-            SecondaryAction.SHUFFLE.takeIf { !isGuest },
-            SecondaryAction.REPEAT.takeIf { !isGuest && !isClassic },
+            SecondaryAction.SHUFFLE.takeIf { !isGuest && isClassic },
             SecondaryAction.CAST.takeIf { !isGuest && Settings.shared.isPlayerCastButtonVisible },
             SecondaryAction.VIDEO.takeIf { shouldShowVideoButton() && Settings.shared.showPlayerVideoButton },
             SecondaryAction.SUBTITLES.takeIf { PlayerState.isVideoActive },
@@ -685,14 +685,10 @@ private fun PlayerSecondaryButtons(
         sectioned = !isClassic,
         touchTarget = buttonHeight,
         onShuffleClick =
-            if (!isListenTogetherGuest && SecondaryAction.SHUFFLE !in overflow) ({ PlayerState.toggleShuffle() }) else null,
+            if (isClassic && !isListenTogetherGuest && SecondaryAction.SHUFFLE !in overflow) ({ PlayerState.toggleShuffle() }) else null,
         isShuffled = PlayerState.shuffleEnabled,
         onRepeatClick =
-            if (!isListenTogetherGuest && !isClassic && SecondaryAction.REPEAT !in overflow) {
-                { PlayerState.cycleRepeatMode() }
-            } else {
-                null
-            },
+            null,
         repeatMode = PlayerState.repeatMode,
         volume = PlayerState.volume,
         onVolumeChange = { PlayerState.setVolumeLevel(it) },
@@ -1037,6 +1033,7 @@ fun PlayerProgressSection(timeStyle: TextStyle = MaterialTheme.typography.bodyMe
             PlayerSlider(
                 songId = currentOccurrenceId,
                 metroTransitionState = metroTransitionState,
+                bestPart = rememberBestPart(PlayerState.currentTrack?.id),
                 value = sampledProgress.coerceIn(0f, maxProgress),
                 valueProvider = {
                     when {

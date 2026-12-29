@@ -112,12 +112,14 @@ import com.metrolist.shared.ui.components.SpeedDialGrid
 import com.metrolist.shared.ui.components.VideoShelf
 import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
+import com.metrolist.shared.ui.encore.homeTitleStyle
 import com.metrolist.shared.ui.components.carouselArtworkShape
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.prefersHorizontalShelves
 import com.metrolist.shared.ui.navigation.widthBreakpoint
+import com.metrolist.shared.ui.theme.gridCellInset
 import com.metrolist.shared.ui.tv.tvCarouselItem
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
@@ -195,6 +197,13 @@ data class HomeContentText(
     val homeUnavailable: String,
 )
 
+/** What the header can build on: the window's shape and the shelves below it. */
+class HomeTop(
+    val horizontalShelves: Boolean,
+    val isWide: Boolean,
+    val shelves: List<HomeShelf>,
+)
+
 @Composable
 fun HomeContent(
     uiState: HomeUiState,
@@ -220,7 +229,9 @@ fun HomeContent(
     onShowSurpriseSecondaryMenu: (() -> Unit)? = null,
     onLoadMore: (() -> Unit)? = null,
     speedDialSurpriseAtEndOfFirstPage: Boolean = false,
-    header: (LazyListScope.(horizontalShelves: Boolean) -> Unit)? = null,
+    header: (LazyListScope.(HomeTop) -> Unit)? = null,
+    // Encore shows Speed Dial as tiles at the top instead.
+    speedDialInHeader: Boolean = false,
     shelfCache: HomeShelfCache? = null,
     onPlaySongs: ((List<SongItem>) -> Unit)? = null,
 ) {
@@ -249,10 +260,10 @@ fun HomeContent(
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 8.dp),
         ) {
-            header?.invoke(this, horizontalShelves)
+            header?.invoke(this, HomeTop(horizontalShelves, isWide, effectiveShelves))
 
             renderHomeShelves(
-                shelves = effectiveShelves,
+                shelves = if (speedDialInHeader) effectiveShelves.filterNot { it.style == HomeShelfStyle.SPEED_DIAL } else effectiveShelves,
                 shuffleLabel = text.shuffle,
                 onItemClick = onItemClick,
                 onVideoItemClick = onVideoItemClick,
@@ -753,8 +764,9 @@ private fun HomeShelfHeader(
                 { shuffle(songs) }
             },
         isWide = isWide,
+        style = homeTitleStyle(isWide),
     )
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(4.dp))
 }
 
 @Composable
@@ -768,40 +780,21 @@ private fun HomeCarouselShelf(
     isItemEnabled: (YTItem) -> Boolean,
     isWide: Boolean = false,
 ) {
-    val imageSize = CarouselItemSize
-    val state = rememberCarouselState { shelf.items.size }
+    val imageSize = (if (isWide) 188.dp else 152.dp) + gridCellInset() * 2
+    val state = rememberLazyListState()
+    val flingBehavior = rememberGalleryFlingBehavior()
     DesktopHorizontalScrollControls(state) {
-        // Material 3 1.13 defaults to one item per fling; keep capped momentum with snapping.
-        val carouselFling = rememberGalleryFlingBehavior(CarouselDefaults.multiBrowseFlingBehavior(state))
-        HorizontalMultiBrowseCarousel(
+        LazyRow(
             state = state,
-            flingBehavior = carouselFling,
-            preferredItemWidth = imageSize,
-            itemSpacing = CarouselItemSpacing,
-            contentPadding = PaddingValues(0.dp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = if (isWide) 24.dp else 16.dp)
-                    .clip(RoundedCornerShape(CarouselItemCornerRadius))
-                    .carouselScroll(state, carouselFling),
-        ) { index ->
-            val item = shelf.items[index]
-            CarouselItem(
-                item,
-                imageSize,
-                imageSize,
-                isWide,
-                isItemEnabled,
-                onItemClick,
-                onItemLongClick,
-                onArtistClick,
-                currentSongId,
-                isPlaying,
-                carouselItemDrawInfo,
-                Modifier.maskClip(carouselArtworkShape(item)),
-                Modifier.tvCarouselItem(state, index, carouselItemDrawInfo),
-            )
+            flingBehavior = flingBehavior,
+            // Every card has an inset of its own; this lines the covers up with the title.
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = PaddingValues(horizontal = (if (isWide) 24.dp else 16.dp) - gridCellInset()),
+            modifier = Modifier.fillMaxWidth().carouselScroll(state, flingBehavior),
+        ) {
+            itemsIndexed(shelf.items, key = { index, item -> item.homeKey(shelf.key, index) }) { _, item ->
+                CarouselItem(item, imageSize, imageSize, isWide, isItemEnabled, onItemClick, onItemLongClick, onArtistClick, currentSongId, isPlaying, largeText = true)
+            }
         }
     }
 }
@@ -821,6 +814,7 @@ private fun CarouselItem(
     carouselItemDrawInfo: CarouselItemDrawInfo? = null,
     artworkModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
+    largeText: Boolean = isWide,
 ) {
     val playback by rememberItemPlayback(item.id, currentSongId, isPlaying)
     Box(modifier.then(if (carouselItemDrawInfo == null) Modifier.width(itemWidth) else Modifier.fillMaxWidth()).clipToBounds()) {
@@ -842,7 +836,7 @@ private fun CarouselItem(
             artworkModifier = artworkModifier,
             carouselItemDrawInfo = carouselItemDrawInfo,
             contentPadding = 0.dp,
-            largeText = isWide,
+            largeText = largeText,
             clickableMetadata = isWide && !LocalIsTv.current,
         )
     }

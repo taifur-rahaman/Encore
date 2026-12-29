@@ -65,7 +65,7 @@ namespace MetroWv2Helper
             _outputPath = outputPath;
             _provider = provider;
             _loginUrl = loginUrl;
-            Text = provider == "spotify" ? "Metrolist login for Spotify" : "Metrolist login for YouTube Music";
+            Text = provider == "spotify" ? "Encore sign-in for Spotify" : "Encore sign-in for YouTube Music";
             Size = new System.Drawing.Size(800, 800);
             StartPosition = FormStartPosition.CenterScreen;
 
@@ -82,7 +82,7 @@ namespace MetroWv2Helper
                 string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
                 TryDeleteDirectory(Path.Combine(localAppData, "Metrolist", "spotify-login-helper"));
                 TryDeleteDirectory(Path.Combine(localAppData, "Metrolist", "login-helper"));
-                _userDataFolder = Path.Combine(Path.GetTempPath(), "Metrolist-login-" + Guid.NewGuid().ToString("N"));
+                _userDataFolder = Path.Combine(Path.GetTempPath(), "Encore-login-" + Guid.NewGuid().ToString("N"));
 
                 try
                 {

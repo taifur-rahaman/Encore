@@ -94,11 +94,10 @@ private fun WrappedHomeCardContent(
     onClick: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
-    val dark = c.surface.luminance() < 0.5f
-    val container = if (dark) c.primaryContainer else c.primaryFixed
-    val content = if (dark) c.onPrimaryContainer else c.onPrimaryFixed
-    val badge = if (dark) c.tertiary else c.tertiaryFixedDim
-    val onBadge = if (dark) c.onTertiary else c.onTertiaryFixed
+    val container = c.surfaceContainerHigh
+    val content = c.onSurface
+    val badge = c.onSurface
+    val onBadge = c.surface
     val playback = LocalPlaybackController.current
     val isPlaying by remember(playback) { playback.state.map { it.isPlaying }.distinctUntilChanged() }
         .collectAsState(playback.state.value.isPlaying)
@@ -107,7 +106,7 @@ private fun WrappedHomeCardContent(
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(24.dp),
         color = container,
         contentColor = content,
     ) {
@@ -128,7 +127,7 @@ private fun WrappedHomeCardContent(
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(Res.string.wrapped_home_title, year),
-                    style = wrappedTitleStyle(),
+                    style = MaterialTheme.typography.titleLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

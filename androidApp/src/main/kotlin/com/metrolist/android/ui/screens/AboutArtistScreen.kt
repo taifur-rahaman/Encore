@@ -60,6 +60,7 @@ fun AboutArtistScreen(
         info = info,
         uiState = uiState,
         photoActions = rememberArtistPhotoActions(artistName),
+        sections = artistUiState.sections,
         bottomContentPadding = LocalMiniPlayerBottomInset.current,
         onBackClick = onBackClick,
     )

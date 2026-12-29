@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.metrolist.desktop.deviceconnect.DesktopDeviceConnect
+import com.metrolist.desktop.encore.EncorePlays
 import com.metrolist.desktop.playback.PlaybackErrorReporter
 import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.app.UiState
@@ -47,6 +48,9 @@ import com.metrolist.shared.deviceconnect.DcScrobbleSession
 import com.metrolist.shared.deviceconnect.DeviceConnectPlaybackPort
 import com.metrolist.shared.deviceconnect.isDeviceConnectShareable
 import com.metrolist.shared.discord.DiscordRpcManager
+import com.metrolist.shared.encore.EncoreLoop
+import com.metrolist.shared.encore.PlayReason
+import com.metrolist.shared.encore.PlayerSample
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.error_audio_output_unavailable
 import com.metrolist.shared.generated.resources.music_video_unavailable
@@ -141,6 +145,18 @@ import com.metrolist.shared.youtube.playback.playbackSessionIdentityFingerprint
 import com.metrolist.shared.youtube.playback.startsWithTokenlessAudio
 import com.metrolist.shared.youtube.playback.throwableDiagnostics
 import com.metrolist.shared.youtube.playback.toPlaybackLogDetails
+import java.io.File
+import java.lang.ref.WeakReference
+import java.net.URI
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.abs
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -174,18 +190,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.getString
 import org.koin.core.context.GlobalContext
-import java.io.File
-import java.lang.ref.WeakReference
-import java.net.URI
-import java.nio.file.Files
-import java.nio.file.Path
-import java.util.concurrent.atomic.AtomicLong
-import java.util.concurrent.atomic.AtomicReference
-import kotlin.math.abs
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 private val WINDOWS_ABSOLUTE_PATH = Regex("^[A-Za-z]:[\\\\/].*")
 private val URI_SCHEME_PREFIX = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")
@@ -774,6 +778,7 @@ object PlayerState {
             ) {
                 val reportingChanged = externalReportingEnabled != enabled
                 externalReportingEnabled = enabled
+                history.setReporting(enabled)
                 if (reportingChanged) Logger.i(REPORTING_TAG, "platform reporting enabled=$enabled")
                 player.setExternalReportingEnabled(enabled)
                 val song = player.currentSong.value
@@ -794,6 +799,7 @@ object PlayerState {
             runCatching { finalizeHistory(close = true) }.exceptionOrNull()?.let {
                 Logger.e("PlayerState", "Failed to record final listening session", it)
             }
+            withContext(Dispatchers.IO) { EncorePlays.close() }
             val preserveStoredSession = restoration.stop()
             runCatching { if (!preserveStoredSession && !controllerPlaybackProvisional) flushPlaybackState() }.exceptionOrNull()?.let {
                 Logger.e("PlayerState", "Failed to persist final playback state", it)
@@ -2208,6 +2214,13 @@ object PlayerState {
         scope.launch {
             snapshotFlow { Settings.shared.pauseListenHistory }.collect(history::onHistoryPausedChanged)
         }
+        EncorePlays.start(scope)
+        scope.launch {
+            while (true) {
+                delay(500)
+                samplePlay()
+            }
+        }
         scope.launch {
             player.fadingOutSongId.collect {
                 if (it != null) return@collect
@@ -2232,7 +2245,7 @@ object PlayerState {
             player.isPlaying.collectLatest {
                 if (castManager.state.value.isConnected) return@collectLatest
                 isPlaying = it
-                history.onPlayingChanged(it)
+                history.onPlayingChanged(it, waiting = desiredPlayback.value)
                 if (it) video.resume() else video.pause()
                 DiscordRpcState.updateDiscordRpc()
                 persistPlaybackState()
@@ -3063,7 +3076,7 @@ object PlayerState {
     val historyEntries get() = library.historyEntries
     val topSongs get() = library.topSongs
 
-    private val history = DesktopPlaybackHistory()
+    private val history = DesktopPlaybackHistory(EncorePlays.recorder)
 
     internal val mediaControls =
         combine(
@@ -3339,6 +3352,7 @@ object PlayerState {
             return
         }
         if (track.isUnavailable) return
+        EncorePlays.recorder.hint(PlayReason.PICKED)
         if (list?.any { it.isUnavailable } == true) {
             val playableList = list.filterNot { it.isUnavailable }
             val playableStartIndex = startIndex?.let { list.take(it).count { song -> !song.isUnavailable } }
@@ -4132,6 +4146,7 @@ object PlayerState {
             return
         }
         if (!fromEOF && !fromFailure && !castManager.state.value.isConnected && transitions.finishCrossfadeForSkip()) return
+        if (!fromEOF && !fromFailure) EncorePlays.recorder.hint(PlayReason.NEXT)
 
         val startPlaying =
             if (fromEOF || fromFailure || fromListenTogether || fromRemoteControl || castManager.state.value.isConnected) {
@@ -4339,6 +4354,7 @@ object PlayerState {
         }
         if (!fromListenTogether && deviceConnect.intercept(DcPlaybackCommand(DcPlaybackAction.PREVIOUS))) return
         if (!fromListenTogether && isListenTogetherGuest()) return
+        if ((isLive || currentPos <= 3_000L) && previousIndex != null) EncorePlays.recorder.hint(PlayReason.PREVIOUS)
 
         val startPlaying =
             if (fromListenTogether || fromRemoteControl ||
@@ -5040,6 +5056,7 @@ object PlayerState {
             return
         }
         cancelCrossfadeForManualAction()
+        EncorePlays.recorder.hint(PlayReason.PICKED)
         val generation = beginPlaybackTransition(preserveCast = true)
         initialRecommendationsGeneration = generation
         playbackTransitionJob =
@@ -5429,6 +5446,26 @@ object PlayerState {
                     )
                 }
             }
+    }
+
+    private fun samplePlay() {
+        val cast = castManager.state.value
+        val songId = history.currentSongId ?: return
+        if (isPlaybackResolving || pendingResumePosition != null) return
+        if (!cast.isConnected && player.currentSong.value?.id != songId) return
+        val position = if (cast.isConnected) cast.positionMs else player.currentPosition.value
+        EncoreLoop.check(songId, position)?.let { seekToPosition(it) }
+        EncorePlays.recorder.sample(
+            PlayerSample(
+                songId = songId,
+                positionMs = position,
+                durationMs = if (cast.isConnected) cast.durationMs else player.duration.value,
+                speed = if (cast.isConnected) 1f else player.playbackSpeed.value,
+                volume = volumeState.value,
+                shuffle = shuffleEnabled,
+                repeat = repeatMode.name.lowercase(),
+            ),
+        )
     }
 
     private suspend fun finalizeHistory(

@@ -3,7 +3,6 @@
 package com.metrolist.desktop.utils
 
 import com.metrolist.desktop.state.app.AppState
-import com.metrolist.desktop.state.playback.PlayerState
 import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.NativeLong
@@ -14,13 +13,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -97,18 +89,9 @@ object NativeMemoryTrimmer {
             schedule()
         }
         AppState.scope.launch {
+            // Only when asked, such as when the window hides: a forced collection after each song would be felt.
             trimAfterEvents(
-                merge(
-                    PlayerState.player.currentSong
-                        .mapNotNull { it?.id }
-                        .distinctUntilChanged()
-                        .map { },
-                    PlayerState.player.isPlaying
-                        .drop(1)
-                        .filter { !it }
-                        .map { },
-                    explicitRequests,
-                ),
+                explicitRequests,
             ) {
                 withContext(Dispatchers.IO) {
                     val now = System.nanoTime()

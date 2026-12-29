@@ -42,7 +42,7 @@ import com.metrolist.shared.utils.artworkColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-val DefaultThemeColor = Color(0xFF6750A4)
+val DefaultThemeColor = Color(0xFFB0447A)
 
 /** Not static: only the player reads it, and a static local would recompose the whole app on each track change. */
 val LocalPlayerDarkThemeColorScheme = compositionLocalOf<ColorScheme?> { null }
@@ -155,6 +155,7 @@ fun themeColorScheme(
     contrastLevel: Double = 0.0,
     seedFromArtwork: Boolean = false,
 ): ColorScheme {
+    if (paletteStyle == ThemePaletteStyle.NEUTRAL) return themeColorScheme(DefaultThemeColor, isDark, ThemePaletteStyle.MONOCHROME, contrastLevel).encoreNeutral(isDark)
     val seed = if (seedColor.isOpaqueAndFinite()) seedColor else seedColor.copy(alpha = 1f).takeIf { it.isOpaqueAndFinite() }
     val contrast = contrastLevel.takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: 0.0
     val style = resolvePaletteStyle(paletteStyle, seed ?: DefaultThemeColor, seedFromArtwork)
@@ -337,3 +338,40 @@ fun rememberArtworkSeedColor(url: String?): Color? {
     }
     return color
 }
+
+/** Encore's own greys: black, white and nothing leaning to a colour, so covers bring all of it. */
+private fun ColorScheme.encoreNeutral(isDark: Boolean): ColorScheme =
+    if (isDark) {
+        copy(
+            primary = Color(0xFFF6F6F8),
+            onPrimary = Color(0xFF101013),
+            background = Color(0xFF000000),
+            surface = Color(0xFF000000),
+            surfaceDim = Color(0xFF000000),
+            surfaceContainerLowest = Color(0xFF000000),
+            surfaceContainerLow = Color(0xFF151519),
+            surfaceContainer = Color(0xFF19191E),
+            surfaceContainerHigh = Color(0xFF1E1E24),
+            surfaceContainerHighest = Color(0xFF29292F),
+            primaryContainer = Color(0xFF303037),
+            onPrimaryContainer = Color(0xFFF6F6F8),
+            secondaryContainer = Color(0xFF29292F),
+            onSecondaryContainer = Color(0xFFF6F6F8),
+            onBackground = Color(0xFFF6F6F8),
+            onSurface = Color(0xFFF6F6F8),
+            onSurfaceVariant = Color(0xFFB4B4BD),
+            outlineVariant = Color(0xFF303037),
+        )
+    } else {
+        copy(
+            background = Color(0xFFFBFBFD),
+            surface = Color(0xFFFBFBFD),
+            surfaceContainerLow = Color(0xFFF5F5F8),
+            surfaceContainer = Color(0xFFF0F0F4),
+            surfaceContainerHigh = Color(0xFFEAEAEF),
+            surfaceContainerHighest = Color(0xFFE3E3E9),
+            onSurface = Color(0xFF17171B),
+            onBackground = Color(0xFF17171B),
+            onSurfaceVariant = Color(0xFF55555F),
+        )
+    }

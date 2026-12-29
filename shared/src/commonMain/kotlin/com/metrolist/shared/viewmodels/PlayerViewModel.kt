@@ -31,6 +31,7 @@ import com.metrolist.shared.generated.resources.unknown
 import com.metrolist.shared.model.AgentInfo
 import com.metrolist.shared.model.AlbumTiny
 import com.metrolist.shared.model.ArtistTiny
+import com.metrolist.shared.encore.EncoreLyrics
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.model.LyricsProvider
 import com.metrolist.shared.model.LyricsProviderResult
@@ -230,6 +231,10 @@ class PlayerViewModel(
     private val canvasPreloader = CanvasPreloader(viewModelScope, ::preloadCanvas)
 
     init {
+        // Lyrics can come in from the PC while their song is playing.
+        EncoreLyrics.arrived
+            .onEach { id -> if (_uiState.value.lyrics.isEmpty()) refreshEditedLyrics(id) }
+            .launchIn(viewModelScope)
         platform.onMemoryPressure {
             gradientColorsCache.clear()
             canvasPreloader.clear()

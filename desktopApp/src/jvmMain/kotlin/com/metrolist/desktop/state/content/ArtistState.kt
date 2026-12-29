@@ -359,6 +359,7 @@ object ArtistState {
         artistId: String? = null,
     ) {
         artistMetadataLoadJob?.cancel()
+        if (!LastFM.apiKeyConfigured()) return
         artistMetadataLoadJob =
             AppState.scope.launch(Dispatchers.IO) {
                 try {

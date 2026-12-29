@@ -35,6 +35,7 @@ import com.metrolist.android.ui.theme.SystemBarAppearance
 import com.metrolist.android.ui.utils.withAlbumSongs
 import com.metrolist.android.utils.shareText
 import com.metrolist.android.viewmodels.ArtistViewModel
+import com.metrolist.shared.encore.ArtistBio
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.error_occurred
 import com.metrolist.shared.generated.resources.retry
@@ -266,7 +267,7 @@ fun ArtistScreenHost(
             }
         },
         onUnblockClick = { displayArtist?.let { BlockedContent.unblockArtist(it.id) } },
-        description = displayArtist?.description?.takeIf(String::isNotBlank) ?: uiState.lastFmBio,
+        description = ArtistBio.best(displayArtist?.description, uiState.lastFmBio),
         aboutImageUrl = uiState.lastFmPhotoUrl ?: info?.thumbnail ?: info?.banner,
         artistLogoUrl =
             uiState.appleMusicLogoUrl.takeIf {
@@ -308,7 +309,7 @@ fun ArtistScreenHost(
             }
             PopupContent(menuArtist.takeIf { showArtistMenu }) { displayArtist ->
                 ArtistMenu(
-                    artist = displayArtist.copy(description = displayArtist.description?.takeIf(String::isNotBlank) ?: uiState.lastFmBio),
+                    artist = displayArtist.copy(description = ArtistBio.best(displayArtist.description, uiState.lastFmBio)),
                     onDismiss = { showArtistMenu = false },
                     onShuffle = { playArtistSongs(true) },
                     onShare = {

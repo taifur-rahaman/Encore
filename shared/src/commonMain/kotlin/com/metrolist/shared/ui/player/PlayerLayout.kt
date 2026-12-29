@@ -7,6 +7,8 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.ui.encore.TransportModes
+import com.metrolist.shared.ui.encore.repeatModeOf
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -117,6 +119,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.cast.CastState
+import com.metrolist.shared.encore.PlayedArtist
+import com.metrolist.shared.encore.PlayedSong
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.album_art
@@ -128,6 +132,7 @@ import com.metrolist.shared.generated.resources.local
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.lyrics_auto_scroll_btn
 import com.metrolist.shared.generated.resources.lyrics_not_found
+import com.metrolist.shared.encore.EncoreLyrics
 import com.metrolist.shared.generated.resources.lyrics_provided_by
 import com.metrolist.shared.generated.resources.more_lyrics_options
 import com.metrolist.shared.generated.resources.more_options
@@ -198,6 +203,8 @@ import com.metrolist.shared.ui.components.previousQueueItem
 import com.metrolist.shared.ui.components.previousTrackFromSwipe
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.components.usesAdaptiveMonochromePlayerControls
+import com.metrolist.shared.ui.encore.EncoreSongButton
+import com.metrolist.shared.ui.encore.coverScale
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -207,9 +214,9 @@ import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.viewmodels.PlayerViewModel
+import kotlin.math.max
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.max
 
 // Header, metadata, actions, playback controls, fixed bottom row and outer padding.
 private val TabletPlayerChromeHeight = 574.dp
@@ -509,7 +516,7 @@ internal fun TabletPlayerContent(
                                                 AsyncImage(
                                                     url = it,
                                                     contentDescription = null,
-                                                    contentScale = ContentScale.Crop,
+                                                    contentScale = coverScale(it),
                                                     modifier = artworkModifier.fillMaxSize(),
                                                 )
                                             }
@@ -529,7 +536,7 @@ internal fun TabletPlayerContent(
                                                 Modifier
                                                     .requiredSize(artworkSize)
                                                     .clip(RoundedCornerShape(PlayerArtworkCornerRadius)),
-                                            contentScale = ContentScale.Crop,
+                                            contentScale = coverScale(currentSong?.displayThumbnail),
                                         )
                                         artworkOverlay(
                                             Modifier.requiredSize(artworkSize).clip(RoundedCornerShape(PlayerArtworkCornerRadius)),
@@ -593,15 +600,18 @@ internal fun TabletPlayerContent(
                             )
 
                             Spacer(modifier = Modifier.height(if (shortHeight) 8.dp else 12.dp))
-                            PlayerLikeShareButtons(
-                                isLiked = isLiked,
-                                onLikeClick = onToggleLike,
-                                onShareClick = onShareSong,
-                                onAltShareClick = onAltShareSong,
-                                groupHeight = if (compactWidth) 40.dp else 48.dp,
-                                buttonWidth = if (compactWidth) 48.dp else 56.dp,
-                                iconSize = if (compactWidth) 20.dp else 24.dp,
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                EncoreSongButton(currentSong?.toPlayedSong(), playerControlContentColor(), size = if (compactWidth) 40.dp else 48.dp)
+                                PlayerLikeShareButtons(
+                                    isLiked = isLiked,
+                                    onLikeClick = onToggleLike,
+                                    onShareClick = onShareSong,
+                                    onAltShareClick = onAltShareSong,
+                                    groupHeight = if (compactWidth) 40.dp else 48.dp,
+                                    buttonWidth = if (compactWidth) 48.dp else 56.dp,
+                                    iconSize = if (compactWidth) 20.dp else 24.dp,
+                                )
+                            }
                             Spacer(modifier = Modifier.height(sectionGap))
 
                             Column(
@@ -657,12 +667,9 @@ internal fun TabletPlayerContent(
                                             onSkipNext = transport::skipNext,
                                             onLongSkipPrevious = transport::skipToPreviousTrack,
                                             onLongSkipNext = transport::skipToNextTrack,
-                                            showLabels = true,
-                                            sideButtonContainerColor = sideButtonContainerColor,
-                                            sideButtonContentColor = sideButtonContentColor,
-                                            useRoundedRect = Settings.shared.useRoundedRectPlayButton,
                                             modifier = Modifier.fillMaxWidth(),
                                             buttonHeight = primaryControlSize,
+                                            modes = TransportModes(isShuffleOn, viewModel::toggleShuffle, repeatModeOf(repeatMode), viewModel::toggleRepeat),
                                             playPauseFocusRequester = playPauseFocusRequester,
                                         )
                                     }
@@ -1143,8 +1150,9 @@ internal fun LandscapePlayerContent(
                 isQueueActive = false,
                 modifier = modifier,
                 compact = compactHeight,
+                // Shuffle and repeat sit beside Play, except over a canvas, which has no such row.
                 onShuffleClick =
-                    if (!isListenTogetherGuest) {
+                    if (!isListenTogetherGuest && canvasOverlay) {
                         {
                             hapticManager.toggle(!isShuffleOn)
                             viewModel.toggleShuffle()
@@ -1157,7 +1165,7 @@ internal fun LandscapePlayerContent(
                     {
                         hapticManager.perform(HapticEvent.PRESS)
                         viewModel.toggleRepeat()
-                    }.takeUnless { isListenTogetherGuest },
+                    }.takeIf { !isListenTogetherGuest && canvasOverlay },
                 repeatMode =
                     when (repeatMode) {
                         1 -> RepeatMode.ONE
@@ -1223,11 +1231,8 @@ internal fun LandscapePlayerContent(
                         },
                         onLongSkipPrevious = viewModel::previousTrack,
                         onLongSkipNext = viewModel::nextTrack,
-                        showLabels = false,
-                        sideButtonContainerColor = Color.Transparent,
-                        sideButtonContentColor = Color.White,
-                        useRoundedRect = Settings.shared.useRoundedRectPlayButton,
                         buttonHeight = 40.dp,
+                        ink = Color.White,
                         modifier = Modifier.width(LandscapeOverlayTransportWidth),
                     )
                 }
@@ -1512,7 +1517,7 @@ internal fun LandscapePlayerContent(
                                                 AsyncImage(
                                                     url = it,
                                                     contentDescription = null,
-                                                    contentScale = ContentScale.Crop,
+                                                    contentScale = coverScale(it),
                                                     modifier = artworkModifier.fillMaxSize(),
                                                 )
                                             }
@@ -1532,7 +1537,7 @@ internal fun LandscapePlayerContent(
                                                 Modifier
                                                     .requiredSize(artworkSize)
                                                     .clip(RoundedCornerShape(PlayerArtworkCornerRadius)),
-                                            contentScale = ContentScale.Crop,
+                                            contentScale = coverScale(currentSong?.displayThumbnail),
                                         )
                                         artworkOverlay(
                                             Modifier.requiredSize(artworkSize).clip(RoundedCornerShape(PlayerArtworkCornerRadius)),
@@ -1740,6 +1745,7 @@ internal fun LandscapePlayerContent(
                                     )
                                 } else {
                                     PlayerActionRow(
+                                        song = currentSong?.toPlayedSong(),
                                         isLyricsVisible = uiState.isLyricsVisible,
                                         isLyricsExpanded = false,
                                         onToggleLyricsExpanded = {
@@ -1891,14 +1897,9 @@ internal fun LandscapePlayerContent(
                                                 onSkipNext = transport::skipNext,
                                                 onLongSkipPrevious = transport::skipToPreviousTrack,
                                                 onLongSkipNext = transport::skipToNextTrack,
-                                                showLabels = true,
-                                                sideButtonContainerColor =
-                                                    if (isTv) MaterialTheme.colorScheme.secondaryContainer else sideButtonContainerColor,
-                                                sideButtonContentColor =
-                                                    if (isTv) MaterialTheme.colorScheme.onSecondaryContainer else sideButtonContentColor,
-                                                useRoundedRect = Settings.shared.useRoundedRectPlayButton,
                                                 modifier = Modifier.fillMaxWidth(),
                                                 buttonHeight = primaryControlSize,
+                                                modes = TransportModes(isShuffleOn, viewModel::toggleShuffle, repeatModeOf(repeatMode), viewModel::toggleRepeat),
                                                 playPauseFocusRequester = playPauseFocusRequester,
                                             )
                                         }
@@ -2033,6 +2034,7 @@ internal fun PlayerActionRow(
     onAltShareClick: ((onCopied: () -> Unit) -> Unit)? = null,
     showExpandButton: Boolean = true,
     groupHeight: Dp = 40.dp,
+    song: PlayedSong? = null,
 ) {
     val buttonWidth = playerGroupButtonWidth(groupHeight)
     if (isLyricsVisible) {
@@ -2136,6 +2138,8 @@ internal fun PlayerActionRow(
             )
         }
     } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        EncoreSongButton(song, playerControlContentColor(), size = groupHeight)
         PlayerLikeShareButtons(
             isLiked = isLiked,
             onLikeClick = onLikeClick,
@@ -2146,6 +2150,7 @@ internal fun PlayerActionRow(
             iconSize = 20.dp,
             modifier = modifier,
         )
+        }
     }
 }
 
@@ -2167,7 +2172,7 @@ internal fun LyricsViewWithPosition(
     val uiState by viewModel.uiState.collectWhilePlayerActive(LocalPlayerPositionActive.current)
     val shareLyrics = LocalPlayerPlatform.current.lyricsShareAction(viewModel)
     val displayedProvider = if (isLocalLyricsProvider(provider)) stringResource(Res.string.local) else provider
-    val providedByText = displayedProvider?.let { stringResource(Res.string.lyrics_provided_by, it) }
+    val providedByText = displayedProvider?.let { EncoreLyrics.credit(it, stringResource(Res.string.lyrics_provided_by, it)) }
 
     LyricsView(
         noLyricsText = stringResource(Res.string.lyrics_not_found),
@@ -2431,4 +2436,15 @@ internal fun vintagePlayerControlsText() =
         play = stringResource(Res.string.play),
         pause = stringResource(Res.string.pause),
         next = stringResource(Res.string.next),
+    )
+
+internal fun PlayerViewModel.SongUiModel.toPlayedSong() =
+    PlayedSong(
+        id = id,
+        title = title,
+        artists = artists.map { PlayedArtist(it.name, it.id) },
+        album = album,
+        albumId = albumId,
+        durationMs = duration?.takeIf { it > 0 }?.times(1000),
+        art = thumbnail,
     )

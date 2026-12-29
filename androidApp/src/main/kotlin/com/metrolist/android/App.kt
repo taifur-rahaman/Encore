@@ -36,6 +36,7 @@ import com.metrolist.android.backup.BackupRestoreManager
 import com.metrolist.android.carlights.CarLights
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.di.appModule
+import com.metrolist.android.encore.AndroidPlays
 import com.metrolist.android.locale.AppLocale
 import com.metrolist.android.onboarding.LegacyInstallMigration
 import com.metrolist.android.onboarding.OnboardingManager
@@ -66,6 +67,7 @@ import com.metrolist.android.widget.RecognizerWidgetReceiver
 import com.metrolist.android.widget.RecognizerWidgets
 import com.metrolist.android.widget.TurntableWidgetReceiver
 import com.metrolist.android.widget.WidgetThemeConfig
+import com.metrolist.shared.BuildConfig as SharedBuildConfig
 import com.metrolist.shared.api.lastfm.LastFM
 import com.metrolist.shared.api.lastfm.LastFmGalleryBrowser
 import com.metrolist.shared.auth.AuthManager
@@ -91,6 +93,9 @@ import com.metrolist.shared.youtube.playback.PlaybackEventLevel
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import com.metrolist.shared.youtube.strategy.ClientHealthTracker
+import java.io.File
+import java.io.PrintWriter
+import java.io.StringWriter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -112,10 +117,6 @@ import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import timber.log.Timber
-import java.io.File
-import java.io.PrintWriter
-import java.io.StringWriter
-import com.metrolist.shared.BuildConfig as SharedBuildConfig
 
 class App :
     Application(),
@@ -208,6 +209,7 @@ class App :
     private fun initializeMainProcess() {
         setResourceReaderAndroidContext(applicationContext)
         appStart = SystemClock.elapsedRealtime()
+        AndroidPlays.start(this)
         val hasPendingRestore = BackupRestoreManager.hasPendingRestore(this)
         restoringBackup = hasPendingRestore
         preparation =
@@ -513,6 +515,7 @@ class App :
     }
 
     private fun startDatabaseDependentServices() {
+        AndroidPlays.followYouTube(get<CoroutineScope>()) { get<MusicDatabase>() }
         get<CoroutineScope>().launch(Dispatchers.IO) {
             SongLikeState.recoverDatabaseLikes(get<MusicDatabase>())
         }

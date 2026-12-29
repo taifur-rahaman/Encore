@@ -52,6 +52,7 @@ import com.metrolist.shared.ui.navigation.LocalNavigator
 import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.screens.ArtistScreen
 import com.metrolist.shared.utils.Logger
+import com.metrolist.shared.encore.ArtistBio
 import com.metrolist.shared.viewmodels.LastFmArtistCache
 import com.metrolist.shared.viewmodels.artistCatalogTitles
 import kotlinx.coroutines.CancellationException
@@ -184,7 +185,7 @@ fun ArtistScreenHost() {
         showSubscribe = true,
         onSubscribeClick = ArtistState::toggleArtistSubscription,
         onUnblockClick = { displayArtist?.let { BlockedContent.unblockArtist(it.id) } },
-        description = displayArtist?.description?.takeIf(String::isNotBlank) ?: lastFmArtist?.summary,
+        description = ArtistBio.best(displayArtist?.description, lastFmArtist?.summary),
         aboutImageUrl = lastFmArtist?.photos?.firstOrNull()?.url ?: artist?.thumbnail ?: artist?.banner,
         artistLogoUrl =
             ArtistState.appleMusicLogoUrl.takeIf {

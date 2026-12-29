@@ -1,9 +1,11 @@
 package com.metrolist.shared.viewmodels
 
 import com.metrolist.shared.api.lastfm.LastFM
+import com.metrolist.shared.encore.ArtistBio
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalInnerTube
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -62,35 +64,47 @@ class LastFmArtistCache internal constructor(
         refreshLock.withLock {
             val cached = entries.value[artistId]
             val language = contentLanguage()
-            val isRecent =
-                cached != null && cached.data.photos.isNotEmpty() && cached.fetchedAtMillis > 0 &&
-                    now() - cached.fetchedAtMillis < REFRESH_INTERVAL.inWholeMilliseconds
-            if (!force && isRecent && cached.language == language) return@withLock
-            val matched = LastFM.getMatchedArtist(client, artistName, catalogTitles, language) ?: return@withLock
+            val age = now() - (cached?.fetchedAtMillis ?: 0)
+            val complete = cached != null && cached.data.photos.isNotEmpty() && cached.data.summary != null
+            val keep = if (complete) REFRESH_INTERVAL else REFRESH_INTERVAL / 4
+            if (!force && cached != null && cached.language == language && age < keep.inWholeMilliseconds) return@withLock
+            // Without a single title there is no telling two artists of one name apart.
+            if (catalogTitles.isEmpty()) return@withLock
+            val article =
+                try {
+                    ArtistBio.find(client, artistName, catalogTitles)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+            val old = cached?.data ?: LastFmArtistData()
+            if (article != null) store(artistId, old.copy(summary = article.text, summaryUrl = article.url), 0, language)
+            val matched = LastFM.getMatchedArtist(client, artistName, catalogTitles, language)
+            if (matched == null) {
+                store(artistId, old.copy(summary = article?.text ?: old.summary, summaryUrl = article?.url ?: old.summaryUrl), now(), language)
+                return@withLock
+            }
             val audience = LastFM.parseArtistAudience(matched.info, matched.page)
             val fallbackPhotos = listOfNotNull(LastFM.parseArtistImage(matched.info), matched.page?.avatarUrl)
 
             fun toPhotos(vararg sources: List<String>) =
                 mergeLastFmArtistPhotos(*sources).map { ArtistPhoto(it, LastFM.photoPageUrl(artistName, it)) }
+            val lastFmBio = LastFM.parseArtistBio(matched.info, matched.page, language)
+            val bio = ArtistBio.best(lastFmBio, article?.text)
             val metadata =
                 LastFmArtistData(
-                    photos =
-                        cached
-                            ?.data
-                            ?.photos
-                            .orEmpty()
-                            .ifEmpty { toPhotos(fallbackPhotos) },
+                    photos = old.photos.ifEmpty { toPhotos(fallbackPhotos) },
                     tags = audience.genres,
-                    summary = LastFM.parseArtistBio(matched.info, matched.page, language),
+                    summary = bio,
+                    summaryUrl = if (bio == null) null else if (bio == article?.text) article?.url else LastFM.artistPageUrl(artistName),
                     listeners = audience.listeners,
                     scrobbles = audience.scrobbles,
                     similarArtists = audience.similarArtists,
                 )
             store(artistId, metadata, 0, language)
             val photos = LastFM.getArtistPhotos(client, artistName, language)
-            if (photos.isNotEmpty()) {
-                store(artistId, metadata.copy(photos = toPhotos(photos, fallbackPhotos)), now(), language)
-            }
+            store(artistId, metadata.copy(photos = toPhotos(photos, fallbackPhotos)), now(), language)
         }
     }
 

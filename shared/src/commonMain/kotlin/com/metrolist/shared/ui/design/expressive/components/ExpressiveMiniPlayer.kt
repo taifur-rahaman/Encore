@@ -7,6 +7,12 @@
 
 package com.metrolist.shared.ui.design.expressive.components
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.metrolist.shared.ui.encore.EncoreSpectrum
+import androidx.compose.ui.Alignment
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -42,7 +48,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
@@ -153,9 +158,9 @@ fun ExpressiveMiniPlayer(
     val buttons = settings.expressiveMiniPlayerButtons
     val haptics = rememberMetrolistHaptics()
     val scheme = MaterialTheme.colorScheme
-    val containerColor = scheme.primaryContainer
-    val onContainer = scheme.onPrimaryContainer
-    val artworkShape = if (settings.expressiveMiniPlayerCookieArtwork) currentSongArtworkShape() else CircleShape
+    val containerColor = scheme.surfaceContainerHigh
+    val onContainer = scheme.onSurface
+    val artworkShape = if (settings.expressiveMiniPlayerCookieArtwork) currentSongArtworkShape() else RoundedCornerShape(10.dp)
     val marquee = rememberTrackMarquee(song.id, active, 3_000L)
     val layoutDirection = LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
@@ -226,19 +231,25 @@ fun ExpressiveMiniPlayer(
                     },
                 ),
         onClick = onExpand,
-        cornerRadius = playerHeight / 2,
+        cornerRadius = 22.dp,
         expressive = true,
         color = containerColor,
-        elevation = 3.dp,
+        elevation = 0.dp,
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 10.dp, end = 12.dp)) {
+            if (settings.showExpressiveMiniPlayerProgress && progressAvailable) {
+                Canvas(Modifier.align(Alignment.BottomCenter).padding(horizontal = 8.dp).fillMaxWidth().height(2.dp)) {
+                    drawLine(onContainer.copy(alpha = 0.12f), Offset(0f, center.y), Offset(size.width, center.y), size.height, StrokeCap.Round)
+                    drawLine(EncoreSpectrum.line(onContainer, size.width), Offset(0f, center.y), Offset(size.width * progress().coerceIn(0f, 1f), center.y), size.height, StrokeCap.Round)
+                }
+            }
             val controlsMaxWidth = maxWidth * 0.5f
             Row(
                 modifier = Modifier.fillMaxWidth().height(playerHeight),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val showProgress = settings.showExpressiveMiniPlayerProgress && progressAvailable
-                val artworkSize = if (showProgress) ExpressiveMiniPlayerRingedArtworkSize else 44.dp
+                val artworkSize = 44.dp
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.size(44.dp),
@@ -295,15 +306,6 @@ fun ExpressiveMiniPlayer(
                             }
                         }
                     }
-                    if (showProgress) {
-                        WavyCircularProgressIndicator(
-                            progress = progress,
-                            modifier = Modifier.requiredSize(ExpressiveMiniPlayerProgressRingSize),
-                            color = onContainer,
-                            trackColor = onContainer.copy(alpha = 0.25f),
-                            animate = active && isPlaying && !isLoading,
-                        )
-                    }
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
@@ -340,7 +342,7 @@ fun ExpressiveMiniPlayer(
                                 .widthIn(max = controlsMaxWidth)
                                 .height(48.dp)
                                 .horizontalScroll(rememberScrollState(), reverseScrolling = layoutDirection == LayoutDirection.Rtl),
-                        horizontalArrangement = Arrangement.Absolute.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.Absolute.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         buttons.forEach { button ->
@@ -349,8 +351,8 @@ fun ExpressiveMiniPlayer(
                                     ExpressiveMiniButton(
                                         icon = MetrolistIcons.Rounded.SkipPrevious,
                                         description = stringResource(Res.string.previous),
-                                        background = scheme.onPrimary,
-                                        tint = scheme.primary,
+                                        background = Color.Transparent,
+                                        tint = onContainer,
                                         enabled = canSkipPrevious,
                                         onClick = onSkipPrevious,
                                     )
@@ -362,8 +364,8 @@ fun ExpressiveMiniPlayer(
                                             playbackActionIcon
                                                 ?: if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
                                         description = playLabel,
-                                        background = scheme.primary,
-                                        tint = scheme.onPrimary,
+                                        background = Color.Transparent,
+                                        tint = onContainer,
                                         enabled = playbackEnabled,
                                         onClick = onTogglePlay,
                                     )
@@ -373,8 +375,8 @@ fun ExpressiveMiniPlayer(
                                     ExpressiveMiniButton(
                                         icon = MetrolistIcons.Rounded.SkipNext,
                                         description = stringResource(Res.string.next),
-                                        background = scheme.onPrimary,
-                                        tint = scheme.primary,
+                                        background = Color.Transparent,
+                                        tint = onContainer,
                                         enabled = canSkipNext,
                                         onClick = onSkipNext,
                                     )
@@ -384,8 +386,8 @@ fun ExpressiveMiniPlayer(
                                     ExpressiveMiniButton(
                                         icon = MetrolistIcons.AutoMirrored.Outlined.PlaylistAdd,
                                         description = stringResource(Res.string.add_to_playlist),
-                                        background = scheme.onPrimary,
-                                        tint = scheme.primary,
+                                        background = Color.Transparent,
+                                        tint = onContainer,
                                         enabled = onAddToPlaylist != null,
                                         onClick = {
                                             haptics.perform(HapticEvent.PRESS)
@@ -410,8 +412,8 @@ fun ExpressiveMiniPlayer(
                                                     Res.string.mini_player_subscribe_artist
                                                 },
                                             ),
-                                        background = scheme.onPrimary,
-                                        tint = scheme.primary,
+                                        background = Color.Transparent,
+                                        tint = onContainer,
                                         enabled = onSubscribeToggle != null,
                                         onClick = {
                                             haptics.toggle(!isArtistSubscribed)
@@ -427,8 +429,8 @@ fun ExpressiveMiniPlayer(
                                             stringResource(
                                                 if (isLiked) Res.string.remove_from_favorites else Res.string.add_to_favorites,
                                             ),
-                                        background = scheme.onPrimary,
-                                        tint = if (isLiked) scheme.error else scheme.primary,
+                                        background = Color.Transparent,
+                                        tint = if (isLiked) scheme.error else onContainer,
                                         enabled = onLike != null,
                                         onClick = {
                                             haptics.toggle(!isLiked)
@@ -457,7 +459,7 @@ private fun ExpressiveMiniButton(
     Box(
         modifier =
             Modifier
-                .size(36.dp)
+                .size(40.dp)
                 .tvFocusHighlight(CircleShape, scale = 1f, outlined = true)
                 .clip(CircleShape)
                 .background(background)

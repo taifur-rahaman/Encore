@@ -10,8 +10,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.skia.Graphics
 
 object SkiaCacheCleaner {
-    private const val RASTER_RESOURCE_CACHE_LIMIT_BYTES = 8 * 1024 * 1024
-    private const val FONT_CACHE_LIMIT_BYTES = 2 * 1024 * 1024
+    private const val RASTER_RESOURCE_CACHE_LIMIT_BYTES = 64 * 1024 * 1024
+    private const val FONT_CACHE_LIMIT_BYTES = 16 * 1024 * 1024
     private var pendingPurgeCount = 0
 
     fun schedulePurge() {

@@ -2,6 +2,13 @@
 
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import com.metrolist.shared.ui.encore.EncoreSpectrum
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
@@ -80,29 +87,23 @@ fun PlayerGroupToggleButton(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    // Inside a glass capsule the button has no fill of its own until it is on.
+    bare: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val monochrome = usesAdaptiveMonochromePlayerControls()
+    val ink = playerControlContentColor()
     // ToggleButton morphs its shape but swaps colours instantly, so fade them alongside the morph.
     val colorSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
     val containerColor by animateColorAsState(
         targetValue =
             when {
-                !checked -> playerInactiveControlContainerColor()
-                monochrome -> playerAccentContainerColor()
-                else -> MaterialTheme.colorScheme.secondary
+                checked -> ink.copy(alpha = 0.2f)
+                bare -> ink.copy(alpha = 0f)
+                else -> ink.copy(alpha = 0.1f)
             },
         animationSpec = colorSpec,
     )
-    val contentColor by animateColorAsState(
-        targetValue =
-            when {
-                !checked -> playerControlContentColor()
-                monochrome -> playerOnAccentContentColor()
-                else -> MaterialTheme.colorScheme.onSecondary
-            },
-        animationSpec = colorSpec,
-    )
+    val contentColor = ink.copy(alpha = if (checked || !bare) 1f else 0.85f)
     // Material's shape morph extrapolates past its target, so retargeting it mid-flight when the group moves this
     // button to another position can produce negative corners and crash. A new position starts a fresh morph.
     key(leading, trailing) {
@@ -112,7 +113,7 @@ fun PlayerGroupToggleButton(
             // A fixed height: the button's 40dp minimum would overflow a shorter group and be clipped by the blend layer.
             modifier = modifier.height(height),
             enabled = enabled,
-            shapes = playerGroupButtonShapes(leading, trailing),
+            shapes = playerGroupButtonShapes(leading = true, trailing = true),
             colors =
                 ToggleButtonDefaults.colors(
                     containerColor = containerColor,
@@ -122,7 +123,13 @@ fun PlayerGroupToggleButton(
                 ),
             contentPadding = contentPadding,
             interactionSource = interactionSource,
-            content = content,
-        )
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Row(verticalAlignment = Alignment.CenterVertically) { content() }
+                if (checked && bare) {
+                    Box(Modifier.align(Alignment.BottomCenter).offset(y = 5.dp).size(14.dp, 2.dp).background(EncoreSpectrum.line(ink), CircleShape))
+                }
+            }
+        }
     }
 }

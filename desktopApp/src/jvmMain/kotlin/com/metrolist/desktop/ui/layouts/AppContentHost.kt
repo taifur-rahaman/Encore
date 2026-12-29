@@ -225,7 +225,11 @@ fun AppContentHost(
                     )
                 }
 
-                Screen.Library, Screen.Statistics, Screen.ListenTogether -> {
+                Screen.Statistics -> {
+                    StatsScreen()
+                }
+
+                Screen.Library, Screen.ListenTogether -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxSize()) {
                             when (destination) {
@@ -236,10 +240,6 @@ fun AppContentHost(
                                         libraryGridState,
                                         onScrollStateChange = onLibraryScrollStateChange,
                                     )
-                                }
-
-                                Screen.Statistics -> {
-                                    StatsScreen()
                                 }
 
                                 else -> {

@@ -322,16 +322,16 @@
     <string name="devmode_already_active" translatable="true">Arendajarežiim on juba aktiivne</string>
     <!-- Discord Settings -->
     <string name="discord_enable_rich_presence">Luba Discord'i Rich Presence</string>
-    <string name="discord_listen_to_metrolist">Kuula Metrolist'i</string>
+    <string name="discord_listen_to_metrolist">Kuula Encore'i</string>
     <string name="discord_login_description">Ühenda oma Discord'i konto</string>
     <string name="discord_state">Staatus</string>
     <string name="discord_button1_text_default">Kuula Youtube Music'us</string>
-    <string name="discord_button2_text_default">Külasta Metrolist'i</string>
+    <string name="discord_button2_text_default">Külasta Encore'i</string>
     <string name="discord_status_authorizing">Autoriseerimine…</string>
     <string name="discord_status_not_initialized">Pole lähtestatud</string>
     <string name="discord_status_authorized">Autoriseeritud</string>
     <string name="discord_error_denied">Discord keeldus autoriseerimisest.</string>
-    <string name="discord_error_connection_failed">Ei saanud luua ühendust Discord'ile. Metrolist proovib uuesti automaatselt.</string>
+    <string name="discord_error_connection_failed">Ei saanud luua ühendust Discord'ile. Encore proovib uuesti automaatselt.</string>
     <string name="discord_error_no_browser">Ühtegi äppi pole saadaval et avada Discord'i autorisatsioon.</string>
     <string name="discord_error_token_exchange_failed">Tookeni vahetus nurjus. Palun proovige uuesti.</string>
     <string name="discord_error_token_refresh_failed">Tookeni taastus nurjus. Palun logi sisse uuesti.</string>
@@ -444,10 +444,10 @@
     <string name="onboarding_welcome_description">Seadista privaatsus ja süsteemiõigused enne esimest kuulamist.</string>
     <string name="onboarding_welcome_privacy_description">Määra oma privaatsuseelistused enne esimest kuulamist.</string>
     <string name="onboarding_migration_title">Sinu v13 muusikakogu on siin</string>
-    <string name="onboarding_migration_description">Leidsime eraldiseisva Metrolisti andmebaasi. Kanna esitusloendid, kuulamisajalugu, meeldivaks märgitud lood ja muusikakogu andmed üle kohapeal. Kui ülekandmine ebaõnnestub, saad algse andmebaasi taastada.</string>
+    <string name="onboarding_migration_description">Leidsime eraldiseisva Encorei andmebaasi. Kanna esitusloendid, kuulamisajalugu, meeldivaks märgitud lood ja muusikakogu andmed üle kohapeal. Kui ülekandmine ebaõnnestub, saad algse andmebaasi taastada.</string>
     <string name="onboarding_migration_complete_title">Sinu konto on üle kantud</string>
-    <string name="onboarding_migration_complete_description">Sinu konto, esitusloendid, kuulamisajalugu, meeldivaks märgitud lood ja muusikakogu andmed on selles Metrolisti versioonis valmis.</string>
-    <string name="onboarding_crash_reports_title">Aita Metrolisti paremaks muuta</string>
+    <string name="onboarding_migration_complete_description">Sinu konto, esitusloendid, kuulamisajalugu, meeldivaks märgitud lood ja muusikakogu andmed on selles Encorei versioonis valmis.</string>
+    <string name="onboarding_crash_reports_title">Aita Encorei paremaks muuta</string>
     <string name="onboarding_crash_reports_description">Jaga soovi korral Sentry kaudu diagnostikaandmeid, et aidata meil probleeme leida ja parandada. Saad seda igal ajal seadistustes muuta.</string>
     <string name="onboarding_notifications_title">Luba teavitused</string>
     <string name="onboarding_notifications_description">Lülita sisse taasesituse ja allalaadimiste teavitused.</string>
@@ -463,7 +463,7 @@
     <string name="onboarding_finish_title">Kõik on valmis</string>
     <string name="onboarding_finish_description">Seadistamine on lõpetatud. Alusta kuulamist või too esmalt oma konto ja andmed üle.</string>
     <string name="onboarding_restore_backup">Taasta varukoopiast</string>
-    <string name="onboarding_settings_hint">Metrolisti kohandamiseks ava paremal ülal asuvast menüüst Seadistused.</string>
+    <string name="onboarding_settings_hint">Encorei kohandamiseks ava paremal ülal asuvast menüüst Seadistused.</string>
     <string name="onboarding_no_saved_accounts">Seotud kontosid ei leitud.</string>
     <string name="onboarding_account_picture">Kasutaja %1$s profiilipilt</string>
     <!-- Discord Rich Presence (Gateway) -->
@@ -519,7 +519,7 @@
     <string name="imported_playlist">Imporditud esitusloend</string>
     <!-- Playlist Imports -->
     <string name="import_notification_progress_channel_name">Esitusloendi importimise edenemine</string>
-    <string name="startup_error_title">Metrolisti käivitamise viga</string>
+    <string name="startup_error_title">Encorei käivitamise viga</string>
     <!-- Player control button labels -->
     <!-- Video stats for nerds labels -->
     <!-- Album / item type fallbacks -->
@@ -588,7 +588,7 @@
     <string name="onboarding_continue_without_migration">Jätka tühja muusikakoguga</string>
     <string name="onboarding_migration_recovery_description">Võid uuesti proovida või jätkata tühja muusikakoguga. Algse andmebaasi taastekoopia jääb sellesse seadmesse. Pärast seadistamist saad varukoopia taastada.</string>
     <string name="onboarding_migration_failed">Muusikakogu ei õnnestunud ette valmistada. Sinu algsed andmed on säilitatud.</string>
-    <string name="onboarding_library_migrated_description">Sinu esitusloendid, ajalugu, meeldivaks märgitud lood ja muusikakogu andmed on selles rakenduse Metrolist versioonis valmis.</string>
+    <string name="onboarding_library_migrated_description">Sinu esitusloendid, ajalugu, meeldivaks märgitud lood ja muusikakogu andmed on selles rakenduse Encore versioonis valmis.</string>
     <string name="onboarding_notifications_denied">Teavitused on keelatud. Saad need hiljem Androidi rakenduse seadetes lubada või valida jätkamiseks Ei.</string>
     <string name="mini_player_video_prerequisite">Luba esmalt taasesituse seadetes „Esita muusikavideoid“</string>
     <string name="download_folder_access_failed">Selle kausta juurdepääsuõigust ei õnnestunud salvestada. Vali kaust, millele on lugemis- ja kirjutusõigus.</string>
@@ -613,9 +613,9 @@
     <string name="updates_notification_settings">Androidi teavituste seaded</string>
     <string name="widget_recognizer_open_result">Ava tuvastatud lugu</string>
     <string name="statistics_load_failed">Statistikat ei õnnestunud värskendada. Proovi uuesti.</string>
-    <string name="desktop_platform_unsupported">Metrolist ei toeta seda operatsioonisüsteemi. Kasuta Windows 10 või uuemat, macOS-i või muud Linuxi distributsiooni kui Omarchy.</string>
+    <string name="desktop_platform_unsupported">Encore ei toeta seda operatsioonisüsteemi. Kasuta Windows 10 või uuemat, macOS-i või muud Linuxi distributsiooni kui Omarchy.</string>
     <string name="shortcut_toggle_expanded">Lülita laiendatud mängija sisse või välja</string>
-    <string name="desktop_display_unavailable">Metrolist ei saanud selle seansi X-kuvaga ühendust. Käivita see oma töölauaseansist, kus muutuja DISPLAY on määratud.</string>
+    <string name="desktop_display_unavailable">Encore ei saanud selle seansi X-kuvaga ühendust. Käivita see oma töölauaseansist, kus muutuja DISPLAY on määratud.</string>
     <string name="webkit_install_hint">Sisseehitatud sisselogimine vajab WebKitGTK 4.1 teeke (%1$s). Paigalda need süsteemi paketihalduri abil.</string>
     <string name="webkit_install_command">Paigalda käsuga:\n%1$s</string>
     <string name="webkit_appimage_hint">Ka AppImage'i järgud kasutavad sisselogimiseks süsteemi WebKitGTK teeke.</string>
@@ -626,7 +626,7 @@
     <string name="video_stats_dropped_frames_value">%1$d / %2$d kaadrit vahele jäetud (%3$s%)</string>
     <string name="video_stats_av_sync_value">%1$s ms (PTS: %2$s | heli: %3$s)</string>
     <string name="video_stats_position_volume_value">%1$s | Helitugevus: %2$s</string>
-    <string name="download_folder_unavailable">Seda kausta ei saa kasutada. Vali kirjutatav kaust, millele süsteem või liivakast lubab rakendusel Metrolist juurde pääseda.</string>
+    <string name="download_folder_unavailable">Seda kausta ei saa kasutada. Vali kirjutatav kaust, millele süsteem või liivakast lubab rakendusel Encore juurde pääseda.</string>
     <string name="window_maximize">Maksimeeri</string>
     <string name="window_restore">Taasta akna suurus</string>
     <string name="equalizer_stream_unavailable">Ekvalaiser ja eelvõimendi pole selle voo jaoks saadaval. Muudatused rakenduvad toetatud loo esitamisel.</string>
@@ -640,7 +640,7 @@
     <string name="queue_youtube_history_paused_desc">Jätka kuulamisajaloo salvestamist, et talletada võrguühenduseta kuulatud lugude esituskorrad hilisemaks saatmiseks</string>
     <string name="search_online_failed">Veebist otsimine ebaõnnestus. Kontrolli ühendust ja proovi uuesti.</string>
     <string name="search_load_more_failed">Rohkem tulemusi ei õnnestunud laadida.</string>
-    <string name="discord_error_gateway_configuration">Discord lükkas ühenduse seadistuse tagasi. Enne uuesti proovimist uuenda rakendust Metrolist.</string>
+    <string name="discord_error_gateway_configuration">Discord lükkas ühenduse seadistuse tagasi. Enne uuesti proovimist uuenda rakendust Encore.</string>
     <string name="discord_preview_buttons_adjusted">Discord lühendab pikki nupusilte ja jätab liiga pikkade linkidega nupud välja. Eelvaade näitab nuppe, mis saadetakse.</string>
     <string name="discord_presence_status_warning">Üksikasjalik tegevusolek saadab Discordile oleku „Võrgus“. See võib tühistada „Nähtamatu“ või „Mitte segada“, ka siis, kui taasesitus peatub.</string>
     <string name="discord_refresh_queued">Tegevusoleku värskendus lisati järjekorda.</string>

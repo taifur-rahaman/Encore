@@ -7,6 +7,8 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.ui.encore.TransportModes
+import com.metrolist.shared.ui.encore.repeatModeOf
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.BoundsTransform
@@ -216,6 +218,8 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.LocalPlayerImmersiveMode
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
+import com.metrolist.shared.ui.encore.EncoreDimmer
+import com.metrolist.shared.ui.encore.coverScale
 import com.metrolist.shared.ui.components.BottomSheet
 import com.metrolist.shared.ui.components.BottomSheetState
 import com.metrolist.shared.ui.components.COLLAPSED_ANCHOR
@@ -1890,6 +1894,7 @@ fun PlayerScreen(
                                         isLyricsVisible = uiState.isLyricsVisible,
                                     )
                                 }
+                                EncoreDimmer()
                             } else if (playerBackground == PlayerBackgroundStyle.LIQUID && currentSong?.displayThumbnail != null &&
                                 !(showFullscreenThumbnailBackground && !uiState.isLyricsVisible && !showVideoSurface)
                             ) {
@@ -2845,6 +2850,8 @@ fun PlayerScreen(
                                                                     Modifier.fillMaxSize()
                                                                 } else {
                                                                     Modifier
+                                                                        .fillMaxSize()
+                                                                        .align(Alignment.Center)
                                                                         .aspectRatio(1f)
                                                                         .clip(albumArtShape)
                                                                 },
@@ -2853,7 +2860,7 @@ fun PlayerScreen(
                                                                 AsyncImage(
                                                                     url = it,
                                                                     contentDescription = null,
-                                                                    contentScale = ContentScale.Crop,
+                                                                    contentScale = coverScale(it),
                                                                     modifier = artworkModifier.fillMaxSize(),
                                                                 )
                                                             }
@@ -2874,9 +2881,11 @@ fun PlayerScreen(
                                                         )
                                                     ) {
                                                         with(sharedTransitionScope) {
+                                                          Box(Modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
                                                             Box(
                                                                 modifier =
                                                                     Modifier
+                                                                        .fillMaxSize()
                                                                         .sharedElement(
                                                                             sharedContentState =
                                                                                 rememberSharedContentState(
@@ -2896,10 +2905,11 @@ fun PlayerScreen(
                                                                     mix = artworkCrossfade.isMix,
                                                                     contentDescription = stringResource(Res.string.album_art),
                                                                     modifier = Modifier.fillMaxSize(),
-                                                                    contentScale = ContentScale.Crop,
+                                                                    contentScale = coverScale(currentSong.displayThumbnail),
                                                                 )
                                                                 if (!uiState.isLyricsVisible) artworkOverlay(Modifier.fillMaxSize())
                                                             }
+                                                          }
                                                         }
                                                     }
                                                     if (showVideoSurface || prepareVideoSurface) {
@@ -3057,9 +3067,8 @@ fun PlayerScreen(
                                                             if (usesCanvasThumbnail || compactLyrics) {
                                                                 MaterialTheme.typography.titleMedium
                                                             } else {
-                                                                MaterialTheme.typography.titleLarge
+                                                                MaterialTheme.typography.headlineSmall
                                                             },
-                                                        fontWeight = FontWeight.Bold,
                                                         color = textBackgroundColor,
                                                         maxLines = if (compactLyrics) 2 else 1,
                                                         softWrap = compactLyrics,
@@ -3171,7 +3180,8 @@ fun PlayerScreen(
                                             )
                                         } else {
                                             PlayerActionRow(
-                                                isLyricsVisible = uiState.isLyricsVisible,
+                                                song = currentSong?.toPlayedSong(),
+                                                            isLyricsVisible = uiState.isLyricsVisible,
                                                 isLyricsExpanded = uiState.isLyricsExpanded,
                                                 onToggleLyricsExpanded = {
                                                     Logger.d(
@@ -3310,12 +3320,9 @@ fun PlayerScreen(
                                                         onSkipNext = transport::skipNext,
                                                         onLongSkipPrevious = transport::skipToPreviousTrack,
                                                         onLongSkipNext = transport::skipToNextTrack,
-                                                        showLabels = true,
-                                                        sideButtonContainerColor = sideButtonContainerColor,
-                                                        sideButtonContentColor = sideButtonContentColor,
-                                                        useRoundedRect = Settings.shared.useRoundedRectPlayButton,
                                                         modifier = Modifier.fillMaxWidth(),
                                                         buttonHeight = primaryControlSize,
+                                                        modes = TransportModes(isShuffleOn, viewModel::toggleShuffle, repeatModeOf(repeatMode), viewModel::toggleRepeat),
                                                         playPauseFocusRequester = playPauseFocusRequester,
                                                     )
                                                 }

@@ -105,7 +105,8 @@ fun HomeTitle(
     modifier: Modifier = Modifier,
     showName: Boolean = true,
 ) {
-    val season = rememberHolidaySeason()
+    // Encore keeps its logo plain all year.
+    val season: HolidaySeason? = null
     val appName = stringResource(Res.string.app_name)
     val style = MaterialTheme.typography.titleLargeEmphasized
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {

@@ -58,6 +58,7 @@ fun AboutArtistScreenHost(
         info = ArtistState.artistData["header"]?.firstOrNull() as? ArtistItem ?: initialInfo,
         uiState = uiState,
         photoActions = photoActions,
+        sections = ArtistState.artistData,
         onBackClick = { navigator.goBack() },
     )
 }

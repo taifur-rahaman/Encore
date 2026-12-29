@@ -5,6 +5,7 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.ui.encore.rememberBestPart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -161,6 +162,7 @@ internal fun PlayerProgressSlider(
         PlaybackProgressSlider(
             songId = occurrenceId,
             metroTransitionState = metroTransitionState,
+            bestPart = rememberBestPart(songId),
             modifier =
                 Modifier
                     .onSizeChanged { trackWidthPx = it.width }

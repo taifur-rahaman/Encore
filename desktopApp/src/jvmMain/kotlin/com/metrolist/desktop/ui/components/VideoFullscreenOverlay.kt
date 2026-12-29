@@ -927,8 +927,6 @@ private fun FullscreenVideoControls(
                                     },
                                     modifier = Modifier.widthIn(max = if (isWideControls) 280.dp else 200.dp),
                                     buttonHeight = 52.dp,
-                                    showLabels = isWideControls,
-                                    useRoundedRect = Settings.shared.useRoundedRectPlayButton,
                                 )
                             }
                         }

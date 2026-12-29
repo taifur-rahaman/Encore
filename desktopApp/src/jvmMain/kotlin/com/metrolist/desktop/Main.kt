@@ -14,6 +14,10 @@
 
 package com.metrolist.desktop
 
+import androidx.compose.runtime.LaunchedEffect
+import com.metrolist.shared.encore.EncoreStore
+import com.metrolist.desktop.state.content.ArtistState
+import com.metrolist.desktop.state.content.PlaylistAlbumState
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -328,6 +332,10 @@ fun DesktopWindowScope.App(
     }
     val downloadStates = LibraryState.downloadStates
     val downloadedSongIds = remember(downloadStates) { downloadStates.filterValues { it == DownloadState.DOWNLOADED }.keys }
+    LaunchedEffect(Unit) {
+        EncoreStore.openArtist = { ArtistState.fetchArtistData(it) }
+        EncoreStore.openAlbum = { PlaylistAlbumState.fetchAlbumData(it) }
+    }
     NavigationContentProvider(
         LocalNavigator provides navigator,
         LocalNavigationContainerState provides navigator.state.containers,
@@ -1640,7 +1648,7 @@ private fun runDesktopApp(args: Array<String>) {
             }
         }
 
-        val appTitle = if (BuildConfig.DEBUG) "Metrolist Debug" else "Metrolist"
+        val appTitle = if (BuildConfig.DEBUG) "Encore Debug" else "Encore"
         val windowTitle =
             if (backendReady) {
                 PlayerState.currentTrack?.takeIf { it.title.isNotBlank() }?.let { track ->

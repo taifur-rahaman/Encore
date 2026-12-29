@@ -63,6 +63,9 @@ import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.DesktopHorizontalScrollControls
 import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
 import com.metrolist.shared.ui.components.PlayerMenuAction
+import com.metrolist.shared.ui.encore.EncoreHomeActions
+import com.metrolist.shared.ui.encore.encoreHome
+import com.metrolist.shared.ui.encore.rememberEncoreHome
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
 import com.metrolist.shared.ui.menu.MediaContextMenu
@@ -99,6 +102,24 @@ fun HomeScreen() {
         RetryableError(homeError, HomeState::refresh)
         return
     }
+
+    val encoreFacts = rememberEncoreHome()
+    val encoreActions =
+        remember {
+            EncoreHomeActions(
+                open = ::openHomeItem,
+                menu = { item ->
+                    if (item !is BrowseItem) {
+                        selectedMenuItem = item
+                        showSurpriseMenu = false
+                        contextMenu.open()
+                    }
+                },
+                shuffle = {
+                    HomeState.uiState.loadedHomeSongs().takeIf { it.isNotEmpty() }?.let { PlayerState.shuffleQueue(it) }
+                },
+            )
+        }
 
     Box(
         Modifier
@@ -146,9 +167,12 @@ fun HomeScreen() {
             listState = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = MdSpacing.sm, bottom = 32.dp),
-            header = { horizontalShelves ->
-                if (uiState.chips.isNotEmpty()) {
-                    item(key = "chips") {
+            speedDialInHeader = uiState.selectedChip == null,
+            header = { top ->
+                val horizontalShelves = top.horizontalShelves
+                // Always present, so the page stays at its top when the moods arrive.
+                item(key = "chips") {
+                    if (uiState.chips.isNotEmpty()) {
                         val scrollState = rememberScrollState()
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                             Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()) {
@@ -165,6 +189,8 @@ fun HomeScreen() {
                         }
                     }
                 }
+                // A chosen mood is a page of its own.
+                if (uiState.selectedChip == null) encoreHome(encoreFacts, top.shelves, uiState.isContentLoading, top.isWide, encoreActions)
                 if (uiState.isContentLoading) {
                     item(key = "home_loading") {
                         HomeLoadingPlaceholder(Modifier.fillMaxWidth().height(600.dp), horizontalShelves)

@@ -33,11 +33,13 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.deviceconnect.toDeviceConnectRepeatMode
+import com.metrolist.android.encore.AndroidPlays
 import com.metrolist.android.listentogether.AndroidListenTogetherManager
 import com.metrolist.shared.cast.CastState
 import com.metrolist.shared.cast.castVolumePercent
 import com.metrolist.shared.deviceconnect.DcPlaybackAction
 import com.metrolist.shared.deviceconnect.DcPlaybackCommand
+import com.metrolist.shared.encore.PlayReason
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.isLive
 import com.metrolist.shared.model.playlistOccurrenceIdentity
@@ -52,6 +54,7 @@ import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.utils.canonicalArtworkUrl
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
+import java.util.concurrent.CopyOnWriteArraySet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -64,7 +67,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.util.concurrent.CopyOnWriteArraySet
 
 private data class QueuePeriodUid(
     val entryKey: Long,
@@ -1039,6 +1041,11 @@ class MediaSessionPlayer(
         }
         val action = if (forward) DcPlaybackAction.NEXT else DcPlaybackAction.PREVIOUS
         if (interceptDeviceConnect(DcPlaybackCommand(action))) return
+        if (forward) {
+            AndroidPlays.recorder.hint(PlayReason.NEXT)
+        } else if (musicPlayer.getRealtimePositionMs() <= 3_000L) {
+            AndroidPlays.recorder.hint(PlayReason.PREVIOUS)
+        }
         when {
             forward && mediaItem -> seekToNextMediaItemInternal()
             forward -> seekToNextTrackInternal()

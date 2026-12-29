@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.encore.glass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -76,17 +77,28 @@ fun PlayerConnectedButtonGroup(
     isDeviceConnectActive: Boolean = false,
     touchTarget: Dp = 40.dp,
 ) {
-    val iconSize = if (compact) 20.dp else 24.dp
+    val iconSize = if (compact) 20.dp else 22.dp
     val buttonWidth = playerGroupButtonWidth(touchTarget)
 
     val actions =
         listOfNotNull(
-            PlayerControlAction(
-                icon = MetrolistIcons.AutoMirrored.Rounded.QueueMusic,
-                contentDescription = stringResource(Res.string.queue),
-                onClick = onQueueClick,
-                checked = isQueueActive,
-            ),
+            onLyricsClick?.let {
+                PlayerControlAction(
+                    icon = MetrolistIcons.Default.Lyrics,
+                    contentDescription = stringResource(Res.string.lyrics),
+                    onClick = it,
+                    checked = isLyricsActive,
+                )
+            },
+            onVideoClick?.takeIf { Settings.shared.showPlayerVideoButton }?.let {
+                PlayerControlAction(
+                    icon = MetrolistIcons.Filled.Movie,
+                    contentDescription = stringResource(Res.string.video_viewer),
+                    onClick = it,
+                    checked = isVideoActive,
+                    enabled = isVideoEnabled,
+                )
+            },
             onSleepTimerClick?.let {
                 PlayerControlAction(
                     icon = MetrolistIcons.Default.Bedtime,
@@ -102,14 +114,6 @@ fun PlayerConnectedButtonGroup(
                     contentDescription = stringResource(Res.string.shuffle),
                     onClick = it,
                     checked = isShuffled,
-                )
-            },
-            onLyricsClick?.let {
-                PlayerControlAction(
-                    icon = MetrolistIcons.Default.Lyrics,
-                    contentDescription = stringResource(Res.string.lyrics),
-                    onClick = it,
-                    checked = isLyricsActive,
                 )
             },
             onRepeatClick?.let {
@@ -141,15 +145,6 @@ fun PlayerConnectedButtonGroup(
                     checked = isDeviceConnectActive,
                 )
             },
-            onVideoClick?.takeIf { Settings.shared.showPlayerVideoButton }?.let {
-                PlayerControlAction(
-                    icon = MetrolistIcons.Filled.Movie,
-                    contentDescription = stringResource(Res.string.video_viewer),
-                    onClick = it,
-                    checked = isVideoActive,
-                    enabled = isVideoEnabled,
-                )
-            },
             onSubtitleClick?.let {
                 PlayerControlAction(
                     icon = MetrolistIcons.Default.ClosedCaption,
@@ -158,6 +153,12 @@ fun PlayerConnectedButtonGroup(
                     checked = isSubtitleActive,
                 )
             },
+            PlayerControlAction(
+                icon = MetrolistIcons.AutoMirrored.Rounded.QueueMusic,
+                contentDescription = stringResource(Res.string.queue),
+                onClick = onQueueClick,
+                checked = isQueueActive,
+            ),
             onFullscreenClick?.let {
                 PlayerControlAction(
                     icon = if (isFullscreen) MetrolistIcons.Default.FullscreenExit else MetrolistIcons.Default.Fullscreen,
@@ -175,7 +176,7 @@ fun PlayerConnectedButtonGroup(
         expandedRatio = 1f,
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.height(touchTarget).playerControlBlend(),
+        modifier = modifier.playerControlBlend().glass(playerControlContentColor()).padding(horizontal = 4.dp, vertical = 3.dp).height(touchTarget),
     ) {
         actions.forEachIndexed { index, action ->
             customItem(
@@ -189,6 +190,7 @@ fun PlayerConnectedButtonGroup(
                         trailing = trailing,
                         height = touchTarget,
                         enabled = action.enabled,
+                        bare = true,
                         contentPadding =
                             if (action.text != null) {
                                 PaddingValues(horizontal = 8.dp)

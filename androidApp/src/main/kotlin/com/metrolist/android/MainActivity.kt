@@ -11,6 +11,7 @@ import android.os.Trace
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +55,8 @@ import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.lifecycleScope
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.display.applyRefreshRatePreference
+import com.metrolist.android.encore.AndroidBackground
+import com.metrolist.android.encore.AndroidPlays
 import com.metrolist.android.listentogether.AndroidListenTogetherManager
 import com.metrolist.android.locale.AppLocale
 import com.metrolist.android.onboarding.OnboardingDestination
@@ -70,6 +73,7 @@ import com.metrolist.android.ui.toIncomingDestination
 import com.metrolist.android.utils.CrashHandler
 import com.metrolist.android.utils.isAndroidTv
 import com.metrolist.innertubex.extraction.TokenProvider
+import com.metrolist.shared.encore.EncoreStore
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.playback.playbackAudioQuality
 import com.metrolist.shared.settings.LibraryFilterType
@@ -84,6 +88,8 @@ import com.metrolist.shared.ui.components.LocalVisualWorkActive
 import com.metrolist.shared.ui.theme.appearanceDensity
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import com.metrolist.shared.youtube.playback.StreamResolver
+import java.util.UUID
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -91,8 +97,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
-import java.util.UUID
-import kotlin.time.Duration.Companion.milliseconds
 
 internal class NavigationRestorationViewModel(
     private val savedState: SavedStateHandle,
@@ -145,7 +149,12 @@ class MainActivity : ComponentActivity() {
 
     // Startup tracing must work before the debug Timber tree is installed.
     @SuppressLint("LogNotTimber")
+    private val pickSyncFolder =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree -> tree?.let(AndroidPlays::choose) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        EncoreStore.pickFolder = { pickSyncFolder.launch(AndroidPlays.suggested) }
+        lifecycle.addObserver(AndroidBackground(this))
         val app = application as App
         val recovery = app.recovery
         val startedAt = SystemClock.elapsedRealtime()
@@ -355,7 +364,8 @@ class MainActivity : ComponentActivity() {
                     } else {
                         val tvDevice = remember { isAndroidTv() }
                         CompositionLocalProvider(LocalIsTv provides tvDevice) {
-                            MetrolistTheme {
+                            // Setup wears the same colours as the app behind it.
+                            MetrolistTheme(darkTheme = true, dynamicColor = false) {
                                 OnboardingScreen(
                                     migration = app.legacyInstallMigration,
                                     hasLegacyInstallationOverride = app.hadLegacyInstallationAtStartup,
