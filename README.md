@@ -1,6 +1,6 @@
 # Encore
 
-A YouTube music player for Windows and Android that remembers how you listen.
+A YouTube music player for Windows and Android with deep listening stats, PC–phone sync and remote control. Built on Metrolist.
 
 Created by [Taifur Rahaman](https://github.com/taifur-rahaman). Built on [Metrolist](https://github.com/MetrolistGroup/Metrolist) by Mo Agamy and the Metrolist contributors.
 
