@@ -2,6 +2,7 @@
 
 package com.metrolist.desktop.ui.components
 
+import com.metrolist.shared.ui.encore.PlayingOn
 import com.metrolist.shared.ui.encore.rememberBestPart
 import com.metrolist.shared.ui.encore.TransportModes
 import com.metrolist.shared.ui.components.playerControlContentColor
@@ -828,6 +829,7 @@ fun PlayerCoreContent(
                         } else {
                             null
                         }
+                    PlayingOn(Modifier.padding(bottom = 12.dp))
                     if (wideControls) {
                         PlayerDisplayHeader(currentTrack, textColor, wideScale, buttonHeight, headerActions, titleViewport)
                     } else {

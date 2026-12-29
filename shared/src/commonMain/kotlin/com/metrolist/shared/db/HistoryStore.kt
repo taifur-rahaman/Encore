@@ -7,6 +7,7 @@ import com.metrolist.shared.db.daos.HistoryRow
 import com.metrolist.shared.db.entities.Event
 import com.metrolist.shared.db.entities.HistoryProvenance
 import com.metrolist.shared.db.entities.HistorySnapshot
+import com.metrolist.shared.encore.HISTORY_START
 import com.metrolist.shared.model.AlbumTiny
 import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.SongItem
@@ -285,9 +286,10 @@ private suspend fun MusicDatabase.refreshYouTubeHistory(
         if (!result.complete) return@withLock HistorySyncOutcome.FAILED
         val dates = mutableMapOf<String, RemoteHistoryDate?>()
         val entries =
-            result.entries.map { entry ->
-                entry to dates.getOrPut(entry.playedText) { parseDate(entry.playedText, now, session.snapshot.locale.hl) }
-            }
+            result.entries
+                .map { entry ->
+                    entry to dates.getOrPut(entry.playedText) { parseDate(entry.playedText, now, session.snapshot.locale.hl) }
+                }.sinceHistoryStart()
         val changed =
             withDatabaseTransaction {
                 val known = historySyncIndex(entries, accountKey)
@@ -306,6 +308,13 @@ private suspend fun MusicDatabase.refreshYouTubeHistory(
         }
         if (changed) HistorySyncOutcome.UPDATED else HistorySyncOutcome.UNCHANGED
     }
+
+/**
+ * Leaves out what is older than the history the user kept. YouTube soon files today under "December 2026", which counts
+ * as the 1st; skipping that too keeps today's entries on their own day.
+ */
+internal fun List<Pair<YouTubeHistoryEntry, RemoteHistoryDate?>>.sinceHistoryStart() =
+    filter { (_, date) -> date == null || date.startMs >= HISTORY_START }
 
 internal suspend fun MusicDatabase.applyYouTubeHistoryEntry(
     entry: YouTubeHistoryEntry,

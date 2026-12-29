@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.ui.encore.PlayingOn
 import com.metrolist.shared.ui.encore.TransportModes
 import com.metrolist.shared.ui.encore.repeatModeOf
 import androidx.compose.animation.AnimatedContent
@@ -393,6 +394,7 @@ internal fun TabletPlayerContent(
                                 }
                                 // Keep the video switch centered when the queue is beside the player.
                                 if (compactWidth) Spacer(Modifier.weight(1f))
+                                PlayingOn(Modifier.weight(1f, fill = false))
                                 if (showVideoButton) {
                                     if (playerType == PlayerType.CLASSIC) {
                                         VintageAudioVideoModeSwitcher(

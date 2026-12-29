@@ -759,6 +759,8 @@ object PlayerState {
             override suspend fun acknowledge(snapshot: DcPlaybackSnapshot) =
                 withContext(Dispatchers.Main) {
                     if (syncSession.sessionId == null) {
+                        // Playing without a session does not touch this flag, so a device that joins would see a paused song.
+                        syncSession.setPlaying(snapshot.playback.playing)
                         syncSession.setReady(
                             deviceConnectCanReusePlayback(
                                 queue.snapshots.value,

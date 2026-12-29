@@ -25,6 +25,7 @@ import com.metrolist.shared.db.syncYouTubeHistory
 import com.metrolist.shared.db.updateHistorySong
 import com.metrolist.shared.db.visibleHistoryIds
 import com.metrolist.shared.db.visibleHistoryPage
+import com.metrolist.shared.encore.historyDevice
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.delete_failed
 import com.metrolist.shared.generated.resources.error
@@ -299,5 +300,5 @@ private fun StoredHistoryRow.toHistoryEntry() =
         playTimeMs,
         remoteDateLabel,
         remoteOrder,
-        hasEstimatedDate = source == "YOUTUBE" && playTimeMs == null,
+        hasEstimatedDate = source == "YOUTUBE" && playTimeMs == null, device = historyDevice(source),
     )

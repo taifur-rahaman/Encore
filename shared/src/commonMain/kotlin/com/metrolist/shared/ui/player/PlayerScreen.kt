@@ -7,6 +7,8 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.encore.EncoreRemote
+import com.metrolist.shared.ui.encore.PlayingOn
 import com.metrolist.shared.ui.encore.TransportModes
 import com.metrolist.shared.ui.encore.repeatModeOf
 import androidx.compose.animation.AnimatedContent
@@ -1229,8 +1231,9 @@ fun PlayerScreen(
         ?: remember { mutableStateOf(false) }
     val isVideoModeResolving by playerConnection?.isVideoModeResolving?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
         ?: remember { mutableStateOf(false) }
+    val controlsOther by EncoreRemote.link.collectAsState()
     val showVideoButton =
-        Settings.shared.showPlayerVideoButton && platform.supportsVideoPlayback &&
+        controlsOther == null && Settings.shared.showPlayerVideoButton && platform.supportsVideoPlayback &&
             shouldShowVideoButton(
                 isListenTogetherGuest = isListenTogetherGuest,
                 hideVideoSongs = Settings.shared.hideVideoSongs,
@@ -2303,6 +2306,7 @@ fun PlayerScreen(
                                             modifier = Modifier.fillMaxSize(),
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                         ) {
+                                            if (playerActionsAtBottom) PlayingOn(Modifier.padding(top = 4.dp, bottom = 12.dp))
                                             AnimatedVisibility(
                                                 visible = !canvasMinimalUi && !playerActionsAtBottom,
                                                 enter = canvasControlsEnter,
@@ -2590,6 +2594,8 @@ fun PlayerScreen(
                                                             }
                                                         }
                                                     }
+
+                                                    PlayingOn(Modifier.align(Alignment.Center).padding(horizontal = 52.dp))
 
                                                     if (onTopCollapse != null && !isTv) {
                                                         FilledIconButton(

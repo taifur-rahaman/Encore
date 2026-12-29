@@ -22,6 +22,8 @@ data class HistoryEntryUi(
     val remoteDateLabel: String? = null,
     val remoteOrder: Int = 0,
     val hasEstimatedDate: Boolean = false,
+    /** Where it was played, in a word. */
+    val device: String? = null,
 )
 
 fun <T> toggleDisplayedHistorySelection(

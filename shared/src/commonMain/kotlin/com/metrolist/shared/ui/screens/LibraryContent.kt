@@ -83,6 +83,8 @@ import com.metrolist.shared.constants.GridScreenPadding
 import com.metrolist.shared.constants.GridTileSpacing
 import com.metrolist.shared.constants.currentGridCells
 import com.metrolist.shared.constants.gridTileColumns
+import com.metrolist.shared.encore.ReleaseKind
+import com.metrolist.shared.encore.releaseKindOf
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.display_density
 import com.metrolist.shared.generated.resources.filter_downloaded
@@ -107,6 +109,7 @@ import com.metrolist.shared.model.displayThumbnailUrl
 import com.metrolist.shared.model.filterForLibrarySearch
 import com.metrolist.shared.model.isPodcast
 import com.metrolist.shared.model.isSystemPlaylist
+import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.model.librarySearchKey
 import com.metrolist.shared.model.parseDisplayCount
 import com.metrolist.shared.model.thumbnailAspectRatio
@@ -143,6 +146,12 @@ import com.metrolist.shared.ui.components.libraryArtwork
 import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.components.menuAnchorSemantics
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.encore.ArtistHeading
+import com.metrolist.shared.ui.encore.CategoryRow
+import com.metrolist.shared.ui.encore.ReleaseHeading
+import com.metrolist.shared.ui.encore.leadArtist
+import com.metrolist.shared.ui.encore.libraryArtistRows
+import com.metrolist.shared.ui.encore.libraryReleaseKinds
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -174,16 +183,23 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 
 enum class LibraryFilter {
     TRACKS,
+    BY_ARTIST,
     PLAYLISTS,
     ARTISTS,
     ALBUMS,
+    SINGLES,
+    VIDEOS,
     PODCASTS,
     DOWNLOADED,
     LIKED,
     ;
 
     val isSongFilter: Boolean
-        get() = this == TRACKS || this == DOWNLOADED || this == LIKED
+        get() = this == TRACKS || this == DOWNLOADED || this == LIKED || this == VIDEOS
+
+    /** Songs stand beside their albums here. */
+    val mixesSongsAndAlbums: Boolean
+        get() = this == BY_ARTIST || this == SINGLES
 }
 
 enum class LibrarySortType {
@@ -313,6 +329,13 @@ fun LibraryContent(
                         (items + albumItems.orEmpty()).filter {
                             (it is AlbumItem && it.isDownloaded) || (it is PlaylistItem && it.isDownloaded)
                         } + downloadedItems
+                }
+            }
+
+            LibraryFilter.BY_ARTIST, LibraryFilter.SINGLES, LibraryFilter.VIDEOS -> {
+                val likedSongs by SongLikeState.likedSongsFlow.collectAsStateWithLifecycle()
+                remember(items, albumItems, likedSongs, downloadedItems, downloadedAlbums) {
+                    (items + albumItems.orEmpty() + downloadedAlbums + downloadedItems + likedSongs).distinctBy { it::class to it.id }
                 }
             }
 
@@ -485,9 +508,23 @@ fun LibraryContent(
             ContainedLoadingIndicator(Modifier.align(Alignment.Center))
             return@Box
         }
+        val artistRows =
+            remember(prepared, effectiveFilter) {
+                if (effectiveFilter == LibraryFilter.BY_ARTIST) libraryArtistRows(prepared) else null
+            }
         val searchedItems =
-            remember(prepared, reorderEnabled, reorderOrder) {
-                if (reorderEnabled) orderLibraryItems(prepared, reorderOrder) else prepared
+            remember(prepared, artistRows, reorderEnabled, reorderOrder) {
+                when {
+                    artistRows != null -> artistRows.mapNotNull { (it as? CategoryRow.Entry)?.item }
+                    reorderEnabled -> orderLibraryItems(prepared, reorderOrder)
+                    else -> prepared
+                }
+            }
+        // Which item a row of the artist view shows; headings count towards the one after them.
+        val rowItems =
+            remember(artistRows) {
+                var next = 0
+                artistRows?.map { if (it is CategoryRow.Entry) next++ else next }
             }
 
         val haptics = rememberMetrolistHaptics()
@@ -699,12 +736,41 @@ fun LibraryContent(
                             }
                         } else {
                             items(
-                                count = searchedItems.size,
-                                key = { index -> searchedItems[index].libraryReorderKey },
-                                contentType = { index -> searchedItems[index]::class },
-                                span = { GridItemSpan(if (isGridView) 1 else maxLineSpan) },
-                            ) { index ->
+                                count = artistRows?.size ?: searchedItems.size,
+                                key = { row ->
+                                    artistRows?.get(row)?.takeIf { it !is CategoryRow.Entry }?.key
+                                        ?: searchedItems[rowItems?.get(row) ?: row].libraryReorderKey
+                                },
+                                contentType = { row ->
+                                    artistRows?.get(row)?.takeIf { it !is CategoryRow.Entry }?.let { it::class }
+                                        ?: searchedItems[rowItems?.get(row) ?: row]::class
+                                },
+                                span = { row ->
+                                    val heading = artistRows != null && artistRows[row] !is CategoryRow.Entry
+                                    GridItemSpan(if (isGridView && !heading) 1 else maxLineSpan)
+                                },
+                            ) { row ->
+                                val index = rowItems?.get(row) ?: row
                                 val item = searchedItems[index]
+                                when (val heading = artistRows?.get(row)) {
+                                    is CategoryRow.Artist -> {
+                                        val artist = item.leadArtist()
+                                        ArtistHeading(
+                                            heading,
+                                            count = if (heading.songs == 1) "1 item" else "${heading.songs} items",
+                                            onClick =
+                                                artist?.id?.let { id -> { onItemClick(ArtistItem(id, artist.name, artist.thumbnail)) } },
+                                        )
+                                        return@items
+                                    }
+
+                                    is CategoryRow.Heading -> {
+                                        ReleaseHeading(heading.title)
+                                        return@items
+                                    }
+
+                                    else -> Unit
+                                }
                                 val playback by rememberItemPlayback(item.id, currentSongIdState, isPlayingState)
 
                                 fun moveTo(targetIndex: Int): (() -> Unit)? =
@@ -1007,6 +1073,10 @@ private fun LibrarySortType.isAvailableFor(filter: LibraryFilter?): Boolean =
             filter in setOf(LibraryFilter.ALBUMS, LibraryFilter.PLAYLISTS)
         }
 
+        LibrarySortType.MANUAL -> {
+            filter != LibraryFilter.BY_ARTIST
+        }
+
         else -> {
             true
         }
@@ -1216,7 +1286,24 @@ internal fun List<YTItem>.filterForLibrary(
                 }
 
                 LibraryFilter.ALBUMS -> {
-                    visible.filterIsInstance<AlbumItem>()
+                    visible.filterIsInstance<AlbumItem>().filter { releaseKindOf(it.type) != ReleaseKind.SINGLE }
+                }
+
+                LibraryFilter.BY_ARTIST -> {
+                    visible.filter { it is AlbumItem || (it is SongItem && !it.isPodcast) }
+                }
+
+                LibraryFilter.SINGLES -> {
+                    val releases = visible.filter { it is AlbumItem || (it is SongItem && !it.isPodcast) }
+                    val kind = libraryReleaseKinds(releases)
+                    val singles = releases.filter { kind(it) == ReleaseKind.SINGLE }
+                    // A saved single already stands for its song.
+                    val saved = singles.filterIsInstance<AlbumItem>().mapTo(mutableSetOf(), AlbumItem::id)
+                    singles.filterNot { it is SongItem && it.album?.id in saved }
+                }
+
+                LibraryFilter.VIDEOS -> {
+                    visible.filterIsInstance<SongItem>().filter { it.isVideoSong && !it.isPodcast }
                 }
 
                 LibraryFilter.PODCASTS -> {
@@ -1371,7 +1458,7 @@ internal fun prepareLibraryItems(
 ): List<YTItem> {
     val visibleItems =
         items
-            .filterNot { it is EpisodeItem || (it is SongItem && filter?.isSongFilter != true) }
+            .filterNot { it is EpisodeItem || (it is SongItem && filter?.isSongFilter != true && filter?.mixesSongsAndAlbums != true) }
             .filterForLibrary(filter, hiddenItemKeys)
     val matches =
         if (query.isBlank()) {

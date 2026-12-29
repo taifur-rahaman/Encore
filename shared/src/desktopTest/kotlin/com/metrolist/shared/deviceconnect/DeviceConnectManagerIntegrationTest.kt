@@ -5,6 +5,8 @@
 
 package com.metrolist.shared.deviceconnect
 
+import com.metrolist.shared.encore.RemoteSelection
+import com.metrolist.shared.encore.PlayReason
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.playback.MusicQueue
 import com.metrolist.shared.playback.MusicQueueSnapshot
@@ -18,6 +20,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -1705,6 +1708,87 @@ class DeviceConnectManagerIntegrationTest {
                 assertFalse(rightPort.audioOutputEnabled.value)
                 assertTrue(leftPort.audioOutputEnabled.value)
             } finally {
+                release(left, right)
+            }
+        }
+
+    @Test
+    fun controllingLeavesTheTargetsQueueAloneAndLeavingGivesTheOwnOneBack() =
+        runBlocking<Unit> {
+            val playing = playingState()
+            val ownSong = SongItem("own", "Own", null, emptyList(), null, duration = 200)
+            val own =
+                DcLocalPlaybackState(
+                    queue = MusicQueueSnapshot(listOf(ownSong), listOf(ownSong), 0, originalIndices = listOf(0)),
+                    positionMs = 5_000L,
+                    durationMs = 200_000L,
+                    ready = true,
+                )
+            val leftPort = MemoryPlaybackPort(own)
+            val rightPort = MemoryPlaybackPort(playing)
+            val left = manager(Settings(MapSettings()), ::anonymousIdentity, LEFT_INFO)
+            val right = manager(Settings(MapSettings()), ::anonymousIdentity, RIGHT_INFO)
+            try {
+                left.remote.attach(leftPort)
+                right.remote.attach(rightPort)
+                pairAndAwaitPlaybackLink(left, right)
+
+                left.remote.control(RIGHT_ID)
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) {
+                    right.remote.state.first { it.controllerIds == setOf(LEFT_ID) }
+                    leftPort.state.first { it.queue == playing.queue }
+                }
+                assertEquals(playing.queue, rightPort.state.value.queue)
+                assertTrue(rightPort.state.value.playing)
+                assertFalse(leftPort.audioOutputEnabled.value)
+
+                assertTrue(left.remote.intercept(DcPlaybackCommand(DcPlaybackAction.PAUSE)))
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { rightPort.state.first { !it.playing } }
+                assertTrue(left.remote.intercept(DcPlaybackCommand(DcPlaybackAction.PLAY)))
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { rightPort.state.first { it.playing } }
+
+                left.remote.leave()
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) {
+                    left.remote.state.first { it.sessionId == null }
+                    leftPort.state.first { it.queue == own.queue && !it.playing && it.positionMs == 5_000L }
+                    right.remote.state.first { it.sessionId == null }
+                }
+                assertTrue(rightPort.state.value.playing)
+                left.remote.discoverPlayback()
+                delay(300.milliseconds)
+                assertFalse(left.remote.isActive)
+            } finally {
+                release(left, right)
+            }
+        }
+
+    @Test
+    fun aSkipFromTheControllerIsMarkedOnTheDeviceThatPlays() =
+        runBlocking<Unit> {
+            val reasons = MutableStateFlow(emptyList<PlayReason>())
+            RemoteSelection.listener = { reason -> reasons.update { it + reason } }
+            val songs = listOf("one", "two").map { SongItem(it, it, null, emptyList(), null, duration = 300) }
+            val rightPort =
+                MemoryPlaybackPort(playingState().copy(queue = MusicQueueSnapshot(songs, songs, 0, originalIndices = listOf(0, 1))))
+            val left = manager(Settings(MapSettings()), ::anonymousIdentity, LEFT_INFO)
+            val right = manager(Settings(MapSettings()), ::anonymousIdentity, RIGHT_INFO)
+            try {
+                val leftPort = MemoryPlaybackPort(playingState().copy(playing = false))
+                left.remote.attach(leftPort)
+                right.remote.attach(rightPort)
+                pairAndAwaitPlaybackLink(left, right)
+                left.remote.control(RIGHT_ID)
+                // A command sent before the other device's session arrives belongs to no session and is dropped.
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { leftPort.state.first { it.playing } }
+
+                assertTrue(left.remote.intercept(DcPlaybackCommand(DcPlaybackAction.PAUSE)))
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { rightPort.state.first { !it.playing } }
+                assertEquals(emptyList(), reasons.value)
+                assertTrue(left.remote.intercept(DcPlaybackCommand(DcPlaybackAction.NEXT)))
+                withTimeout(TEST_TIMEOUT_MS.milliseconds) { reasons.first { it.isNotEmpty() } }
+                assertEquals(listOf(PlayReason.NEXT), reasons.value)
+            } finally {
+                RemoteSelection.listener = null
                 release(left, right)
             }
         }

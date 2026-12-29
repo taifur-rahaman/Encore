@@ -8,6 +8,11 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class PlayReason { UNKNOWN, FINISHED, NEXT, PREVIOUS, PICKED, AUTO, REPEAT, STOPPED, CLOSED, INTERRUPTED }
 
+/** Tells the play log on the device that makes the sound why its song is about to change, also when another one asked. */
+object RemoteSelection {
+    var listener: ((PlayReason) -> Unit)? = null
+}
+
 @Serializable
 data class PlayedArtist(
     val name: String,

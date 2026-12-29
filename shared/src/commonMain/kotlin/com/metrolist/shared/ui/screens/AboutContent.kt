@@ -90,6 +90,7 @@ fun rememberAboutScreenText(): AboutScreenText =
     )
 
 enum class AboutContributorRole {
+    ENCORE_CREATOR,
     CREATOR,
     ANDROID_LEAD,
     DESKTOP_LEAD,
@@ -132,6 +133,15 @@ data class AboutContributor(
 }
 
 object AboutContributors {
+    val encoreCreator: AboutContributor =
+        AboutContributor(
+            name = "Taifur Rahaman",
+            role = AboutContributorRole.ENCORE_CREATOR,
+            githubHandle = "taifur-rahaman",
+            avatarShape = AboutAvatarShape.COOKIE_9_SIDED,
+        )
+
+    /** Metrolist, which Encore is built on: its creator first. */
     val lead: AboutContributor =
         AboutContributor(
             name = "Mo Agamy",
@@ -223,7 +233,7 @@ object AboutContributors {
             ),
         ).sortedBy { it.name.lowercase() }
 
-    val all: List<AboutContributor> = listOf(lead) + leads + collaborators
+    val all: List<AboutContributor> = listOf(encoreCreator, lead) + leads + collaborators
 }
 
 enum class AboutCommunityLinkKind {
@@ -273,6 +283,7 @@ data class AboutScreenText(
 ) {
     fun roleLabel(role: AboutContributorRole): String =
         when (role) {
+            AboutContributorRole.ENCORE_CREATOR -> "Creator of Encore"
             AboutContributorRole.CREATOR -> creatorRole
             AboutContributorRole.ANDROID_LEAD -> androidLeadRole
             AboutContributorRole.DESKTOP_LEAD -> desktopLeadRole
@@ -330,6 +341,7 @@ fun AuthorInfoSheet(
 ) {
     val roleLabel =
         when (contributor.role) {
+            AboutContributorRole.ENCORE_CREATOR -> "Creator of Encore"
             AboutContributorRole.CREATOR -> sharedStringResource(Res.string.credits_creator)
             AboutContributorRole.ANDROID_LEAD -> sharedStringResource(Res.string.credits_android_lead)
             AboutContributorRole.DESKTOP_LEAD -> sharedStringResource(Res.string.credits_desktop_lead)

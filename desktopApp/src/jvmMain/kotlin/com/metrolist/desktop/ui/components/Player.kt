@@ -139,6 +139,7 @@ import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.components.sliders.MetroProgressTransitionState
 import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
+import com.metrolist.shared.ui.encore.withDevice
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.CursorContextMenuState
 import com.metrolist.shared.ui.menu.SongDetailsContent
@@ -933,6 +934,7 @@ private fun PlayerBarTrackText(
                 ExplicitBadge()
                 Spacer(Modifier.width(4.dp))
             }
+            Text(withDevice(""), style = artistStyle, color = colorScheme.onSurfaceVariant, maxLines = 1)
             artists.forEachIndexed { idx, artist ->
                 Text(
                     text = artist.displayName,

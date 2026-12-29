@@ -96,6 +96,7 @@ import com.metrolist.shared.ui.components.currentSongArtworkShape
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.components.rememberTrackMarquee
+import com.metrolist.shared.ui.encore.withDevice
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -324,7 +325,7 @@ fun ExpressiveMiniPlayer(
                         modifier = marquee,
                     )
                     Text(
-                        text = song.artists.displayNames(),
+                        text = withDevice(song.artists.displayNames()),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, letterSpacing = 0.sp),
                         color = onContainer.copy(alpha = 0.7f),
                         maxLines = 1,

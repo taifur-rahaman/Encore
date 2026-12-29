@@ -261,6 +261,18 @@ fun LibraryScreen(
                     LibraryFilterType.LIKED -> {
                         LibraryFilter.LIKED
                     }
+
+                    LibraryFilterType.BY_ARTIST -> {
+                        LibraryFilter.BY_ARTIST
+                    }
+
+                    LibraryFilterType.SINGLES -> {
+                        LibraryFilter.SINGLES
+                    }
+
+                    LibraryFilterType.VIDEOS -> {
+                        LibraryFilter.VIDEOS
+                    }
                 },
             )
         }
@@ -466,16 +478,7 @@ fun LibraryScreen(
         selectedFilter = it
         if (it != LibraryFilter.PODCASTS) lastRegularLibraryFilter = it
         Settings.shared.libraryFilter =
-            when (it) {
-                null -> LibraryFilterType.ALL
-                LibraryFilter.TRACKS -> LibraryFilterType.TRACKS
-                LibraryFilter.PLAYLISTS -> LibraryFilterType.PLAYLISTS
-                LibraryFilter.ARTISTS -> LibraryFilterType.ARTISTS
-                LibraryFilter.ALBUMS -> LibraryFilterType.ALBUMS
-                LibraryFilter.PODCASTS -> LibraryFilterType.PODCASTS
-                LibraryFilter.DOWNLOADED -> LibraryFilterType.DOWNLOADED
-                LibraryFilter.LIKED -> LibraryFilterType.LIKED
-            }
+            it?.let { chosen -> LibraryFilterType.valueOf(chosen.name) } ?: LibraryFilterType.ALL
     }
 
     val motionScheme = MaterialTheme.motionScheme

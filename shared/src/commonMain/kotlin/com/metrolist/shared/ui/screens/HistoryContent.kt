@@ -47,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -105,6 +106,7 @@ import com.metrolist.shared.model.historyEntryTimeText
 import com.metrolist.shared.model.toggleDisplayedHistorySelection
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.HistoryEntryGroupPosition
@@ -116,6 +118,11 @@ import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.isAiLabeled
+import com.metrolist.shared.ui.encore.ArtistHeading
+import com.metrolist.shared.ui.encore.CategoryRow
+import com.metrolist.shared.ui.encore.HistoryCategory
+import com.metrolist.shared.ui.encore.ReleaseHeading
+import com.metrolist.shared.ui.encore.historyRows
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.MediaMenuSheet
 import com.metrolist.shared.ui.menu.historySelectionMenuModel
@@ -128,6 +135,8 @@ import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.desktopArrowScroll
 import com.metrolist.shared.utils.isPullToRefreshSupported
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -136,8 +145,6 @@ import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -175,13 +182,41 @@ fun HistoryContent(
 ) {
     var editingEntry by remember { mutableStateOf<HistoryEntryUi?>(null) }
     var deletingEntry by remember { mutableStateOf<HistoryEntryUi?>(null) }
+    var deletingIds by remember { mutableStateOf(emptySet<String>()) }
     var showBulkDelete by remember { mutableStateOf(false) }
     var showSelectionMenu by remember { mutableStateOf(false) }
     var isSelectMode by remember { mutableStateOf(false) }
     var bulkDeletionRequested by remember { mutableStateOf(false) }
     var nowMs by remember { mutableStateOf(currentTimeMillis()) }
     val visibility = LocalVisualWorkActive.current
-    val displayedIds = remember(displayedEntries) { displayedEntries.mapTo(mutableSetOf()) { it.id } }
+    var category by rememberSaveable { mutableStateOf<HistoryCategory?>(null) }
+    val shownEntries =
+        remember(displayedEntries, category) {
+            when (category) {
+                HistoryCategory.PHONE -> displayedEntries.filter { it.device == "Phone" }
+                HistoryCategory.PC -> displayedEntries.filter { it.device == "PC" }
+                HistoryCategory.YOUTUBE -> displayedEntries.filter { it.device == "YouTube" }
+                else -> displayedEntries
+            }
+        }
+    val categoryRows =
+        remember(displayedEntries, category) { category?.takeIf { it.countsPlays }?.let { historyRows(displayedEntries, it) } }
+    val displayedIds =
+        remember(shownEntries, categoryRows) {
+            categoryRows?.flatMapTo(mutableSetOf()) { (it as? CategoryRow.Entry)?.item?.ids.orEmpty() }
+                ?: shownEntries.mapTo(mutableSetOf()) { it.id }
+        }
+    // Outside a category the whole history may be chosen, also what is not loaded yet; a category chooses only its own.
+    val toggleDisplayed = {
+        val chosen = toggleDisplayedHistorySelection(selectedIds, displayedIds)
+        if (category == null) {
+            onSelectAll(chosen)
+        } else {
+            ((selectedIds - chosen) + (chosen - selectedIds)).forEach(onToggleSelection)
+        }
+    }
+    // A category sorts what is loaded, so it needs all of it.
+    LaunchedEffect(category, displayedEntries, isLoading, onLoadMore != null) { if (category != null) onLoadMore?.invoke() }
     val showFullScreenState = entries.isEmpty() && query.isEmpty()
 
     LaunchedEffect(bulkDeletionRequested, isDeleting, selectedIds, error) {
@@ -216,11 +251,11 @@ fun HistoryContent(
     val timeZone = TimeZoneContext.System.currentTimeZone()
     val day = Instant.fromEpochMilliseconds(nowMs).toLocalDateTime(timeZone).date
     val grouped =
-        remember(displayedEntries, sortMode, day, timeZone, bucketLabels, formatMonth, LocalLocale.current) {
+        remember(shownEntries, sortMode, day, timeZone, bucketLabels, formatMonth, LocalLocale.current) {
             if (sortMode == HistorySortMode.DATE_LISTENED) {
-                groupHistory(displayedEntries, nowMs, bucketLabels, formatMonth, timeZone)
+                groupHistory(shownEntries, nowMs, bucketLabels, formatMonth, timeZone)
             } else {
-                linkedMapOf("" to displayedEntries)
+                linkedMapOf("" to shownEntries)
             }
         }
 
@@ -248,7 +283,7 @@ fun HistoryContent(
                     showSelectionMenu = false
                     onSelectAll(emptySet())
                 },
-                onSelectAll = { onSelectAll(toggleDisplayedHistorySelection(selectedIds, displayedIds)) },
+                onSelectAll = { toggleDisplayed() },
                 onMore = { showSelectionMenu = true },
                 moreEnabled = true,
             )
@@ -284,6 +319,42 @@ fun HistoryContent(
                 TextButton(onClick = onRefresh, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.retry)) }
             }
         }
+        val historyRow: @Composable (HistoryEntryUi, Set<String>, HistoryEntryGroupPosition, String?) -> Unit =
+            { entry, ids, groupPosition, timeText ->
+                // A song listed once stands for all its plays.
+                val toggle = {
+                    val chosen = ids.all(selectedIds::contains)
+                    ids.filter { (it in selectedIds) == chosen }.forEach(onToggleSelection)
+                }
+                HistoryEntryRow(
+                    title = entry.title,
+                    artists = entry.artists,
+                    album = entry.album,
+                    thumbnailUrl = entry.thumbnailUrl,
+                    relativeTimeText = timeText,
+                    isSelected = ids.all(selectedIds::contains),
+                    isSelectMode = isSelectMode,
+                    groupPosition = groupPosition,
+                    onPlay = { onPlay(entry) },
+                    onSongMenu = onSongMenu?.let { { it(entry) } },
+                    onToggleSelection = toggle,
+                    onLongClick = {
+                        if (!isSelectMode) {
+                            isSelectMode = true
+                            if (!ids.all(selectedIds::contains)) toggle()
+                        }
+                    },
+                    onEdit = { editingEntry = entry },
+                    onDelete = {
+                        deletingEntry = entry
+                        deletingIds = ids
+                    },
+                    showInlineMenu = showInlineEntryMenu,
+                    editText = stringResource(Res.string.edit),
+                    deleteText = stringResource(Res.string.delete),
+                    isAiLabeled = isAiLabeled(entry.songId),
+                )
+            }
         val historyBodyContent = @Composable {
             when {
                 error != null && showFullScreenState -> {
@@ -324,6 +395,18 @@ fun HistoryContent(
                                 ),
                         ) {
                             item(key = "history_controls") {
+                                ChipShelf(
+                                    options = HistoryCategory.entries,
+                                    selectedOption = category,
+                                    onSelectionChange = {
+                                        category = it
+                                        isSelectMode = false
+                                        onSelectAll(emptySet())
+                                    },
+                                    label = { it.label },
+                                    modifier = Modifier.padding(bottom = MdSpacing.xs),
+                                    contentPadding = PaddingValues(horizontal = 2.dp),
+                                )
                                 HistoryFilterBar(
                                     text =
                                         HistoryFilterBarText(
@@ -352,15 +435,44 @@ fun HistoryContent(
                                     Box(Modifier.fillMaxWidth().padding(MdSpacing.sm), contentAlignment = Alignment.Center) {
                                         ContainedLoadingIndicator()
                                     }
-                                } else if (displayedEntries.isEmpty() && error == null) {
+                                } else if (displayedIds.isEmpty() && error == null) {
                                     Text(
-                                        stringResource(Res.string.history_no_search_results),
+                                        if (displayedEntries.isEmpty()) {
+                                            stringResource(Res.string.history_no_search_results)
+                                        } else {
+                                            "Nothing here yet"
+                                        },
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(MdSpacing.xs),
                                     )
                                 }
                             }
-                            grouped.forEach { (header, sectionEntries) ->
+                            categoryRows?.forEach { row ->
+                                item(key = row.key, contentType = row::class) {
+                                    when (row) {
+                                        is CategoryRow.Artist -> ArtistHeading(row)
+
+                                        is CategoryRow.Heading -> ReleaseHeading(row.title)
+
+                                        is CategoryRow.Entry -> {
+                                            val entry = row.item.latest
+                                            val plays = row.item.ids.size
+                                            historyRow(
+                                                entry,
+                                                row.item.ids,
+                                                when {
+                                                    row.first && row.last -> HistoryEntryGroupPosition.SINGLE
+                                                    row.first -> HistoryEntryGroupPosition.FIRST
+                                                    row.last -> HistoryEntryGroupPosition.LAST
+                                                    else -> HistoryEntryGroupPosition.MIDDLE
+                                                },
+                                                if (plays == 1) "1 play" else "$plays plays",
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            grouped.takeIf { categoryRows == null }?.forEach { (header, sectionEntries) ->
                                 if (header.isNotEmpty()) {
                                     item(key = "header_$header", contentType = "header") {
                                         Text(
@@ -384,35 +496,18 @@ fun HistoryContent(
                                             index == sectionEntries.lastIndex -> HistoryEntryGroupPosition.LAST
                                             else -> HistoryEntryGroupPosition.MIDDLE
                                         }
-                                    HistoryEntryRow(
-                                        title = entry.title,
-                                        artists = entry.artists,
-                                        album = entry.album,
-                                        thumbnailUrl = entry.thumbnailUrl,
-                                        relativeTimeText =
+                                    historyRow(
+                                        entry,
+                                        setOf(entry.id),
+                                        groupPosition,
+                                        listOfNotNull(
                                             historyEntryTimeText(
                                                 entry = entry,
                                                 sortMode = sortMode,
                                                 formatRelativeTime = { historyRelativeTime(entry.playedAt, nowMs) },
                                             ),
-                                        isSelected = entry.id in selectedIds,
-                                        isSelectMode = isSelectMode,
-                                        groupPosition = groupPosition,
-                                        onPlay = { onPlay(entry) },
-                                        onSongMenu = onSongMenu?.let { { it(entry) } },
-                                        onToggleSelection = { onToggleSelection(entry.id) },
-                                        onLongClick = {
-                                            if (!isSelectMode) {
-                                                isSelectMode = true
-                                                if (entry.id !in selectedIds) onToggleSelection(entry.id)
-                                            }
-                                        },
-                                        onEdit = { editingEntry = entry },
-                                        onDelete = { deletingEntry = entry },
-                                        showInlineMenu = showInlineEntryMenu,
-                                        editText = stringResource(Res.string.edit),
-                                        deleteText = stringResource(Res.string.delete),
-                                        isAiLabeled = isAiLabeled(entry.songId),
+                                            entry.device,
+                                        ).joinToString(" · ").ifEmpty { null },
                                     )
                                 }
                             }
@@ -473,7 +568,7 @@ fun HistoryContent(
                         deleteLabel = deleteLabel,
                         allDisplayedSelected = displayedIds.isNotEmpty() && displayedIds.all(selectedIds::contains),
                         onDismiss = { showSelectionMenu = false },
-                        onToggleDisplayedSelection = { onSelectAll(toggleDisplayedHistorySelection(selectedIds, displayedIds)) },
+                        onToggleDisplayedSelection = { toggleDisplayed() },
                         onCancel = {
                             showSelectionMenu = false
                             isSelectMode = false
@@ -502,7 +597,7 @@ fun HistoryContent(
                 onDismiss = { deletingEntry = null },
                 onDelete = {
                     deletingEntry = null
-                    onDelete(entry, it)
+                    if (deletingIds.size > 1) onDeleteSelected(deletingIds, it) else onDelete(entry, it)
                 },
             )
         }

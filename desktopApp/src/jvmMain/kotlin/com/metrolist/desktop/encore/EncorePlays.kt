@@ -2,9 +2,12 @@
 
 package com.metrolist.desktop.encore
 
+import com.metrolist.desktop.deviceconnect.DesktopDeviceConnect
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.encore.DirectoryPlayFolder
 import com.metrolist.shared.encore.EncoreLog
+import com.metrolist.shared.encore.EncoreRemote
+import com.metrolist.shared.encore.RemoteSelection
 import com.metrolist.shared.utils.XdgUtils
 import kotlinx.coroutines.CoroutineScope
 import org.koin.core.context.GlobalContext
@@ -36,6 +39,8 @@ internal object EncorePlays {
     fun start(scope: CoroutineScope) {
         log.start()
         writer.start(scope)
+        RemoteSelection.listener = recorder::hint
+        EncoreRemote.start(scope, DesktopDeviceConnect.manager)
         log.followYouTube(scope) { GlobalContext.get().get<MusicDatabase>() }
     }
 

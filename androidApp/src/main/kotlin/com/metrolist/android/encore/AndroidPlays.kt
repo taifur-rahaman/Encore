@@ -9,8 +9,11 @@ import android.os.Build
 import android.provider.DocumentsContract
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.encore.EncoreLog
+import com.metrolist.shared.encore.EncoreRemote
+import com.metrolist.shared.encore.RemoteSelection
 import com.metrolist.shared.encore.PlayFolder
 import com.metrolist.shared.encore.PlayRecorder
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +47,11 @@ internal object AndroidPlays {
     fun followYouTube(
         scope: CoroutineScope,
         database: () -> MusicDatabase,
-    ) = log.followYouTube(scope, database)
+    ) {
+        log.followYouTube(scope, database)
+        RemoteSelection.listener = recorder::hint
+        EncoreRemote.start(scope, AndroidDeviceConnect.manager)
+    }
 
     /** Opens Android's picker on the PC's folder: `Share` is what the Syncthing share is called on the phone. */
     val suggested: Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Share/Encore")

@@ -48,6 +48,7 @@ import com.metrolist.shared.cast.CastState
 import com.metrolist.shared.deviceconnect.DcSyncState
 import com.metrolist.shared.deviceconnect.DeviceConnectManager
 import com.metrolist.shared.deviceconnect.DeviceConnectPlaybackStatus
+import com.metrolist.shared.encore.EncoreRemote
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.generated.resources.available_devices
@@ -67,6 +68,7 @@ import com.metrolist.shared.generated.resources.none
 import com.metrolist.shared.generated.resources.scrobble_connecting
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.DropdownMenu
+import com.metrolist.shared.ui.encore.OtherDeviceVolume
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.toPolygonShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
@@ -155,8 +157,12 @@ fun ConnectedDevicesContent(
                             index = count - 1,
                             count = count,
                             connected = true,
-                            onClick = { deviceState?.localDeviceId?.let(onTransferTo) },
+                            onClick = EncoreRemote::leave,
                         )
+                        OtherDeviceVolume(Modifier.padding(horizontal = 16.dp))
+                        TextButton(onClick = { deviceState?.localDeviceId?.let(onTransferTo) }, shapes = ButtonDefaults.shapes()) {
+                            Text("Move the music to this device")
+                        }
                     }
                 }
             }
@@ -185,13 +191,16 @@ fun ConnectedDevicesContent(
                     availablePeers.forEachIndexed { index, peer ->
                         ConnectedDeviceRow(
                             peer.name,
-                            stringResource(Res.string.app_name),
+                            "Tap to control it from here",
                             MetrolistIcons.Outlined.Devices,
                             index + availableCast.size,
                             count,
                             enabled = !castState.isConnected && castState.status != CastConnectionStatus.CONNECTING,
-                            onClick = { onTransferTo(peer.id) },
+                            onClick = { EncoreRemote.control(peer.id) },
                         )
+                        TextButton(onClick = { onTransferTo(peer.id) }, shapes = ButtonDefaults.shapes()) {
+                            Text("Play this device's music on ${peer.name}")
+                        }
                     }
                 }
             }

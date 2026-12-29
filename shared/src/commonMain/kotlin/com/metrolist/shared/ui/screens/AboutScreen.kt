@@ -238,7 +238,7 @@ fun AboutScreen(
             )
 
             CollaboratorsList(
-                contributors = listOf(AboutContributors.lead),
+                contributors = listOf(AboutContributors.encoreCreator),
                 text = text,
                 title = text.creatorSection,
                 avatarSize = 64.dp,
@@ -248,9 +248,9 @@ fun AboutScreen(
             )
 
             CollaboratorsList(
-                contributors = AboutContributors.leads,
+                contributors = listOf(AboutContributors.lead) + AboutContributors.leads,
                 text = text,
-                title = text.leadsSection,
+                title = "Built on Metrolist, by",
                 avatarSize = 64.dp,
                 colorScheme = colorScheme,
                 onContributorClick = { selectedContributor = it },

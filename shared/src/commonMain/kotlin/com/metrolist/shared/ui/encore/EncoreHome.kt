@@ -207,7 +207,13 @@ fun LazyListScope.encoreHome(
     // The log is ready before YouTube answers; without this the tiles would swap places a moment later.
     val tiles = (dial + facts?.recent.orEmpty().map { it.toSongItem() }).distinctBy(::canonicalHomeItemId)
 
-    item(key = "encore_connect") { ConnectWhenNeeded(side) }
+    item(key = "encore_connect") {
+        Column {
+            PlayingOn(Modifier.padding(horizontal = side).padding(bottom = 16.dp))
+            PairWhenNearby(side)
+            ConnectWhenNeeded(side)
+        }
+    }
     if (tiles.isNotEmpty() || actions.shuffle != null || actions.recognize != null) {
         item(key = "encore_tiles") { Centered { QuickTiles(tiles, wide, side, actions) } }
     }

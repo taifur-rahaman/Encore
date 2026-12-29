@@ -1,5 +1,7 @@
 package com.metrolist.shared.deviceconnect
 
+import com.metrolist.shared.encore.PlayReason
+import com.metrolist.shared.encore.RemoteSelection
 import com.metrolist.shared.playback.MusicQueueEntry
 import com.metrolist.shared.playback.MusicQueueSnapshot
 import com.metrolist.shared.youtube.playback.PlaybackEventKind
@@ -54,6 +56,7 @@ class DeviceConnectRemote(
 
     val isFollowing: Boolean get() = isActive && state.value.targetId != localDeviceId()
     val sessionPlaying: Boolean? get() = canonical?.takeIf { it.sessionId == state.value.sessionId }?.playback?.playing
+    val sessionVolume: Float? get() = canonical?.takeIf { it.sessionId == state.value.sessionId }?.playback?.volume
     val queueRevision: Long? get() = canonical?.queueRevision
     val trackRevision: Long? get() = canonical?.trackRevision
 
@@ -251,6 +254,48 @@ class DeviceConnectRemote(
         enqueue {
             if (deviceId == localDeviceId()) pullBack() else startTransfer(deviceId)
         }
+    }
+
+    /**
+     * Controls what [deviceId] is playing and leaves its queue as it is, unlike [transferTo], which sends this device's
+     * music there.
+     */
+    fun control(deviceId: String) {
+        enqueue {
+            if (deviceId == localDeviceId() || (isFollowing && state.value.targetId == deviceId)) return@enqueue
+            if (port == null || deviceId !in peers) return@enqueue fail(DcSyncError.UNAVAILABLE)
+            if (transferBlocked()) return@enqueue fail(DcSyncError.NOT_ALLOWED)
+            completedPullSessions -= deviceId
+            state.value.targetId?.takeIf { isFollowing }?.let {
+                val _ = send(it, DcSyncMessage(DcSyncMessageType.RELEASE, sessionId = state.value.sessionId))
+            }
+            beginControlling(deviceId, newId(), null)
+            if (!send(deviceId, DcSyncMessage(DcSyncMessageType.ATTACH))) abortControlling(DcSyncError.UNAVAILABLE)
+        }
+    }
+
+    /** Stops controlling. The other device plays on, and this one gets back the queue it had before. */
+    fun leave() {
+        enqueue {
+            if (!isFollowing) return@enqueue
+            val target = state.value.targetId
+            notifyPeersOfStop()
+            endSession(pause = true)
+            // Otherwise the next round of discoverPlayback would join it again.
+            target?.let { ignoredIdleStatePeers += it }
+            restoreOwnQueue()
+        }
+    }
+
+    // What this device had loaded before it began to mirror another one.
+    private var ownPlayback: DcLocalPlaybackState? = null
+
+    private suspend fun restoreOwnQueue() {
+        val own = ownPlayback ?: return
+        ownPlayback = null
+        val playback = port ?: return
+        val snapshot = DcPlaybackSnapshot(newId(), 1L, 1L, 1L, own.copy(playing = false), monotonicClockMs(), newId())
+        playback.apply(snapshot, own.positionMs) { port === playback && !isActive }
     }
 
     fun discoverPlayback() {
@@ -519,7 +564,12 @@ class DeviceConnectRemote(
         sessionId: String,
         snapshot: DcPlaybackSnapshot?,
     ) {
-        if (!isFollowing) notifyPeersOfStop()
+        if (!isFollowing) {
+            notifyPeersOfStop()
+            ownPlayback = if (snapshot == null) port?.snapshot()?.takeIf { it.queue.displayedItems.isNotEmpty() } else null
+        } else if (snapshot != null) {
+            ownPlayback = null
+        }
         ignoredIdleStatePeers -= deviceId
         pullAfterConfirmation = false
         confirmedPullSessionId = null
@@ -577,6 +627,7 @@ class DeviceConnectRemote(
             current.targetId?.let { send(it, DcSyncMessage(DcSyncMessageType.RELEASE, sessionId = confirmedPullSessionId, pause = true)) }
         }
         endSession(pause = true, error = error)
+        restoreOwnQueue()
     }
 
     private suspend fun receiveState(
@@ -783,6 +834,7 @@ class DeviceConnectRemote(
     private suspend fun receiveTransferBack(snapshot: DcPlaybackSnapshot) {
         if (!validDcPlayback(snapshot.playback) || !snapshot.playback.isShareableDeviceConnectState()) return
         port?.onRemoteSelection()
+        ownPlayback = null
         if (pullAfterConfirmation) state.value.targetId?.let { completedPullSessions[it] = snapshot.sessionId }
         clearPending()
         cancelApplyAndWait()
@@ -920,6 +972,14 @@ class DeviceConnectRemote(
             advanceGeneration++
             extendJob?.cancel()
             extendJob = null
+        }
+        if (allowExtend) {
+            when {
+                command.action == DcPlaybackAction.NEXT -> PlayReason.NEXT
+                !change.trackChanged || command.action == DcPlaybackAction.REMOVE -> null
+                command.action == DcPlaybackAction.PREVIOUS -> PlayReason.PREVIOUS
+                else -> PlayReason.PICKED
+            }?.let { RemoteSelection.listener?.invoke(it) }
         }
         if (allowExtend && command.action == DcPlaybackAction.NEXT && extendQueueBeforeNext(sender, command, current)) return
         if (command.action == DcPlaybackAction.VOLUME) {

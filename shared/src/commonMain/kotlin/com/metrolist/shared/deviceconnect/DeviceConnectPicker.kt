@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.approve
 import com.metrolist.shared.generated.resources.device_connect_account_mismatch
@@ -124,6 +125,8 @@ fun DeviceConnectPairingDialog(
     val deviceName = request.deviceName.ifBlank { request.deviceId }
     AlertDialog(
         onDismissRequest = onReject,
+        // A tap beside the dialog must not reject the pairing.
+        properties = DialogProperties(dismissOnClickOutside = false),
         title = { Text(stringResource(Res.string.device_connect_pair_title, deviceName)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

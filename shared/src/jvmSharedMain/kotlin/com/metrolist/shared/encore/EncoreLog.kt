@@ -5,6 +5,7 @@ package com.metrolist.shared.encore
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.history
 import com.metrolist.shared.db.syncYouTubeHistory
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.utils.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +41,7 @@ class EncoreLog(
                 ?: UUID.randomUUID().toString().replace("-", "").take(12).also(file::writeText)
         device = PlayDevice(id, deviceName, platform)
         EncoreStore.deviceId = id
+        EncoreStore.platform = platform
     }
 
     private val log by lazy { PlayLog(directory, device.id) }
@@ -78,11 +80,13 @@ class EncoreLog(
 
     fun start() {
         onDisk {
-            EncoreStore.plays.value = log.all()
+            EncoreStore.plays.value = kept()
             EncoreLyrics.publish(log.lyrics())
         }
         disk.scheduleWithFixedDelay({ runCatching(::sync) }, 0, 60, TimeUnit.SECONDS)
     }
+
+    private fun kept() = log.all().filter { it.start >= HISTORY_START }
 
     fun syncSoon() =
         onDisk {
@@ -118,7 +122,7 @@ class EncoreLog(
         }.onSuccess {
                 if (it.receivedLyrics > 0) EncoreLyrics.publish(log.lyrics())
                 EncoreStore.devices.value = it.devices.sortedByDescending { device -> device.at }
-                if (it.received > 0) EncoreStore.plays.value = log.all()
+                if (it.received > 0) EncoreStore.plays.value = kept()
                 EncoreStore.paused.value = it.paused
                 EncoreStore.sync.value = SyncStatus(folderName(), System.currentTimeMillis())
             }.onFailure {
@@ -133,6 +137,17 @@ class EncoreLog(
         scope: CoroutineScope,
         database: () -> MusicDatabase,
     ) {
+        scope.launch(Dispatchers.IO) {
+            runCatching { database().forgetHistoryBefore() }.onFailure { Logger.w("EncoreLog", "Clearing old history failed: ${it::class.simpleName}") }
+            val seen = hashSetOf<String>()
+            EncoreStore.plays.collect { plays ->
+                runCatching {
+                    val fresh = plays.filter { it.id !in seen }
+                    database().addPlaysOfOtherDevices(fresh, device.id, (Settings.shared.historyDuration * 1000).toLong())
+                    fresh.mapTo(seen) { it.id }
+                }.onFailure { Logger.w("EncoreLog", "Adding plays to History failed: ${it::class.simpleName}") }
+            }
+        }
         scope.launch(Dispatchers.IO) {
             delay(20_000)
             while (true) {

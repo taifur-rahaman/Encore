@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.metrolist.android.data.HistoryEntry
 import com.metrolist.android.data.PlayHistoryRepository
+import com.metrolist.shared.encore.historyDevice
 import com.metrolist.shared.model.HistoryEntryUi
 import com.metrolist.shared.model.HistorySortMode
 import com.metrolist.shared.model.SortDirection
@@ -97,7 +98,7 @@ class HistoryViewModel internal constructor(
                         entry.playTimeMs,
                         entry.remoteDateLabel,
                         entry.remoteOrder,
-                        hasEstimatedDate = entry.source == "YOUTUBE" && entry.playTimeMs == null,
+                        hasEstimatedDate = entry.source == "YOUTUBE" && entry.playTimeMs == null, device = historyDevice(entry.source),
                     )
                 }
             }

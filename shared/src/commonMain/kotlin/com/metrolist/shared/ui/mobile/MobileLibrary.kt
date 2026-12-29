@@ -244,6 +244,18 @@ internal fun MobileLibrary(
                 LibraryFilterType.LIKED -> {
                     LibraryFilter.LIKED
                 }
+
+                LibraryFilterType.BY_ARTIST -> {
+                    LibraryFilter.BY_ARTIST
+                }
+
+                LibraryFilterType.SINGLES -> {
+                    LibraryFilter.SINGLES
+                }
+
+                LibraryFilterType.VIDEOS -> {
+                    LibraryFilter.VIDEOS
+                }
             },
         )
     }
@@ -316,16 +328,7 @@ internal fun MobileLibrary(
                 onFilterChange = { filter ->
                     selectedFilter = filter
                     Settings.shared.libraryFilter =
-                        when (filter) {
-                            null -> LibraryFilterType.ALL
-                            LibraryFilter.TRACKS -> LibraryFilterType.TRACKS
-                            LibraryFilter.PLAYLISTS -> LibraryFilterType.PLAYLISTS
-                            LibraryFilter.ARTISTS -> LibraryFilterType.ARTISTS
-                            LibraryFilter.ALBUMS -> LibraryFilterType.ALBUMS
-                            LibraryFilter.PODCASTS -> LibraryFilterType.PODCASTS
-                            LibraryFilter.DOWNLOADED -> LibraryFilterType.DOWNLOADED
-                            LibraryFilter.LIKED -> LibraryFilterType.LIKED
-                        }
+                        filter?.let { chosen -> LibraryFilterType.valueOf(chosen.name) } ?: LibraryFilterType.ALL
                 },
                 onGridViewChange = {
                     Settings.shared.setLibraryGridView(gridFilter, it)

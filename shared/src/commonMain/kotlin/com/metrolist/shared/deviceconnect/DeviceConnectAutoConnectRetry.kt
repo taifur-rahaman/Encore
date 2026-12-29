@@ -33,6 +33,12 @@ internal class DeviceConnectAutoConnectRetry {
         return previous.intervalMs == 0L
     }
 
+    /** Allows one more attempt right away, for another address of the same device, without lengthening the wait. */
+    fun nextAddress(deviceId: String) {
+        val interval = attempts[deviceId]?.intervalMs ?: return
+        attempts[deviceId] = Attempt(if (interval <= 30_000L) 0L else interval / 2)
+    }
+
     fun cancel(deviceId: String) {
         attempts[deviceId]?.let { attempts[deviceId] = it.copy(inFlight = false) }
     }

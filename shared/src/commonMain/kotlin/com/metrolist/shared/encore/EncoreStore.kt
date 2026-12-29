@@ -47,6 +47,7 @@ object EncoreStore {
     /** False until the first sync round has looked for a folder, so nothing asks for one too early. */
     val syncChecked = MutableStateFlow(false)
     var deviceId = ""
+    var platform = ""
 
     /** Lets the user choose the Syncthing folder, where the platform needs that. */
     var pickFolder: (() -> Unit)? = null

@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.os.Trace
 import android.util.Log
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -73,6 +74,7 @@ import com.metrolist.android.ui.toIncomingDestination
 import com.metrolist.android.utils.CrashHandler
 import com.metrolist.android.utils.isAndroidTv
 import com.metrolist.innertubex.extraction.TokenProvider
+import com.metrolist.shared.encore.EncoreRemote
 import com.metrolist.shared.encore.EncoreStore
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.playback.playbackAudioQuality
@@ -149,11 +151,15 @@ class MainActivity : ComponentActivity() {
 
     // Startup tracing must work before the debug Timber tree is installed.
     @SuppressLint("LogNotTimber")
+    private val askLocalNetwork =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) (application as App).restoreDeviceConnectIfEnabled() }
+
     private val pickSyncFolder =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree -> tree?.let(AndroidPlays::choose) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         EncoreStore.pickFolder = { pickSyncFolder.launch(AndroidPlays.suggested) }
+        EncoreRemote.askPermission = { AndroidDeviceConnect.requiredLocalNetworkPermission()?.let(askLocalNetwork::launch) }
         lifecycle.addObserver(AndroidBackground(this))
         val app = application as App
         val recovery = app.recovery
@@ -188,6 +194,16 @@ class MainActivity : ComponentActivity() {
             recovery.failure.collect { failure -> if (failure != null) showStartupRecovery() }
         }
         recovery.run { initializeActivity(savedInstanceState) }
+    }
+
+    // While this phone controls another device, its volume buttons belong to that device.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val up = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP
+        if ((up || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) && EncoreRemote.volume() != null) {
+            if (event.action == KeyEvent.ACTION_DOWN) EncoreRemote.stepVolume(up)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

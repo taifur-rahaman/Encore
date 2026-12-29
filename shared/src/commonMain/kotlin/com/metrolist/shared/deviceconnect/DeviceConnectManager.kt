@@ -437,7 +437,14 @@ class DeviceConnectManager
                         autoConnectRetry.reset(deviceId)
                         current
                     }
-                connectTo(peer.host, peer.port, deviceId, peer.name, peer.serviceName, allowNewPairing = true)
+                // A device announces several addresses and some cannot be reached. A failed one moves to the back of the line.
+                var target = peer
+                repeat(MAX_PAIR_ATTEMPTS) {
+                    connectTo(target.host, target.port, deviceId, target.name, target.serviceName, allowNewPairing = true)
+                    target =
+                        stateMutex.withLock { peerById[deviceId] }
+                            ?.takeIf { it.serviceName.isNotBlank() && it.state == PeerState.DISCOVERED } ?: return@launch
+                }
             }
         }
 
@@ -478,7 +485,18 @@ class DeviceConnectManager
                     peer = candidate() ?: return@launch
                 }
                 logDebug("Auto-connecting to paired device ${peer.name}.")
-                connectTo(peer.host, peer.port, deviceId, peer.name, peer.serviceName, allowNewPairing = false)
+                // A restarted device has a new port and some of its addresses cannot be reached, so go through all of them
+                // before waiting for the next round.
+                val tried = mutableSetOf<Pair<String, Int>>()
+                while (tried.size < MAX_PAIR_ATTEMPTS && tried.add(peer.host to peer.port)) {
+                    connectTo(peer.host, peer.port, deviceId, peer.name, peer.serviceName, allowNewPairing = false)
+                    stateMutex.withLock {
+                        val next = discoveredEndpoints.first(deviceId) ?: return@launch
+                        if (peerById[deviceId]?.state != PeerState.DISCOVERED || (next.host to next.port) in tried) return@launch
+                        autoConnectRetry.nextAddress(deviceId)
+                    }
+                    peer = candidate() ?: return@launch
+                }
             }
         }
 
@@ -2730,6 +2748,7 @@ class DeviceConnectManager
             private const val PROOF_PAIR_REQUEST = "pair-request"
             private const val PROOF_PAIR_APPROVE = "pair-approve"
             private const val PROOF_PAIR_COMMIT = "pair-commit"
+            private const val MAX_PAIR_ATTEMPTS = 4
             private const val REJECT_ACCOUNT_MISMATCH = "account-mismatch"
             private const val REJECT_ACCOUNT_UNRESOLVED = "account-unresolved"
             private const val REJECT_NOT_PAIRED = "not-paired"

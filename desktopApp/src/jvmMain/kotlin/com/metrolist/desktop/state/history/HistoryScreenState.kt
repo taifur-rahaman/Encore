@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.metrolist.desktop.history.HistoryEntry
 import com.metrolist.desktop.history.HistoryRepository
 import com.metrolist.desktop.state.playback.PlayerState
+import com.metrolist.shared.encore.historyDevice
 import com.metrolist.shared.model.HistoryEntryUi
 import com.metrolist.shared.model.HistorySortMode
 import com.metrolist.shared.model.SortDirection
@@ -268,7 +269,7 @@ class HistoryScreenState(
                             it.playTimeMs,
                             it.remoteDateLabel,
                             it.remoteOrder,
-                            hasEstimatedDate = it.source == "YOUTUBE" && it.playTimeMs == null,
+                            hasEstimatedDate = it.source == "YOUTUBE" && it.playTimeMs == null, device = historyDevice(it.source),
                         )
                     }
                 ui
