@@ -16,6 +16,7 @@ import com.metrolist.shared.encore.EncoreRemote
 import com.metrolist.shared.encore.RemoteSelection
 import com.metrolist.shared.encore.PlayFolder
 import com.metrolist.shared.encore.PlayRecorder
+import java.io.InputStream
 import kotlinx.coroutines.CoroutineScope
 import java.io.File
 import java.io.IOException
@@ -58,6 +59,9 @@ internal object AndroidPlays {
 
     private fun chosen(): Uri? = preferences.getString(FOLDER, null)?.toUri()
 
+    /** The synced folder as it is now, for reading a new version of the app. */
+    fun folder(): TreePlayFolder? = chosen()?.let { TreePlayFolder(context, it) }
+
     fun choose(tree: Uri) {
         context.contentResolver.takePersistableUriPermission(
             tree,
@@ -69,7 +73,7 @@ internal object AndroidPlays {
 }
 
 /** A folder reached through Android's document picker, which needs no storage permission. */
-private class TreePlayFolder(
+internal class TreePlayFolder(
     private val context: Context,
     private val tree: Uri,
 ) : PlayFolder {
@@ -125,10 +129,11 @@ private class TreePlayFolder(
 
     override fun size(name: String): Long = entries?.get(name)?.size ?: 0L
 
-    override fun read(name: String): String {
+    override fun read(name: String): String = open(name).use { it.readBytes().decodeToString() }
+
+    fun open(name: String): InputStream {
         val entry = entries?.get(name) ?: throw IOException("File is gone")
-        val stream = context.contentResolver.openInputStream(entry.uri) ?: throw IOException("File cannot be opened")
-        return stream.use { it.readBytes().decodeToString() }
+        return context.contentResolver.openInputStream(entry.uri) ?: throw IOException("File cannot be opened")
     }
 
     // Written in place: a reader ignores a copy shorter than the one it has, and a line that is cut off.

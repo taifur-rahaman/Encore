@@ -378,8 +378,6 @@ internal fun TabletPlayerContent(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                val showCastButton =
-                                    !isTv && !isListenTogetherGuest && platform.supportsCasting && Settings.shared.isPlayerCastButtonVisible
                                 if (showTopCollapseButton && isTv && onClose != null) {
                                     LandscapePlayerCollapseButton(
                                         isClassic = playerType == PlayerType.CLASSIC,
@@ -389,8 +387,6 @@ internal fun TabletPlayerContent(
                                             onClose()
                                         },
                                     )
-                                } else if (showVideoButton && showCastButton) {
-                                    Spacer(Modifier.width(topButtonSize))
                                 }
                                 // Keep the video switch centered when the queue is beside the player.
                                 if (compactWidth) Spacer(Modifier.weight(1f))
@@ -429,17 +425,6 @@ internal fun TabletPlayerContent(
                                     }
                                 }
                                 if (compactWidth) Spacer(Modifier.weight(1f))
-                                if (showCastButton) {
-                                    LandscapePlayerCastButton(
-                                        isCasting = castState.isConnected,
-                                        isClassic = playerType == PlayerType.CLASSIC,
-                                        buttonSize = topButtonSize,
-                                        onClick = {
-                                            hapticManager.perform(HapticEvent.PRESS)
-                                            onOpenCast()
-                                        },
-                                    )
-                                }
                             }
 
                             if (compactWidth && uiState.isLyricsVisible) {
@@ -882,56 +867,6 @@ private fun LandscapePlayerCollapseButton(
     }
 }
 
-@Composable
-private fun LandscapePlayerCastButton(
-    isCasting: Boolean,
-    isClassic: Boolean,
-    buttonSize: Dp,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val useLightClassicColors = isClassic && Settings.shared.monochromePlayerControls && isLightPlayerAppTheme()
-    FilledIconButton(
-        onClick = onClick,
-        shapes = IconButtonDefaults.shapes(shape = CircleShape),
-        colors =
-            IconButtonDefaults.filledIconButtonColors(
-                containerColor =
-                    when {
-                        isCasting -> playerAccentContainerColor()
-                        isClassic -> classicPlayerControlContainerColor()
-                        usesAdaptiveMonochromePlayerControls() -> playerInactiveControlContainerColor()
-                        else -> MaterialTheme.colorScheme.surfaceVariant
-                    },
-                contentColor =
-                    when {
-                        isCasting -> playerOnAccentContentColor()
-                        isClassic -> classicPlayerControlContentColor()
-                        usesAdaptiveMonochromePlayerControls() -> playerControlContentColor()
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-            ),
-        modifier =
-            modifier
-                .size(buttonSize)
-                .tvFocusHighlight(
-                    CircleShape,
-                    color =
-                        when {
-                            isCasting -> playerOnAccentContentColor()
-                            isClassic -> classicPlayerControlContentColor()
-                            else -> MaterialTheme.colorScheme.primary
-                        },
-                ).then(if (useLightClassicColors) Modifier else Modifier.playerControlBlend()),
-    ) {
-        Icon(
-            imageVector = if (isCasting) MetrolistIcons.Filled.Cast else MetrolistIcons.Outlined.Cast,
-            contentDescription = stringResource(Res.string.cast),
-            modifier = Modifier.size(20.dp),
-        )
-    }
-}
-
 private val LandscapeRightPaneStartGap = 24.dp
 private val LandscapeRightPaneEndGap = 32.dp
 private val LandscapeOverlayTransportWidth = 160.dp
@@ -1281,18 +1216,18 @@ internal fun LandscapePlayerContent(
                         verticalPadding = if (compactHeight) 0.dp else 12.dp,
                     )
                 } else {
-                    Row(
+                    // Centred under Play, as in portrait.
+                    Box(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = if (compactHeight) 6.dp else 12.dp)
                                 .height(if (compactHeight) 44.dp else 48.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        contentAlignment = Alignment.Center,
                     ) {
-                        buttonGroup(Modifier.weight(1f, fill = false))
+                        buttonGroup(Modifier.padding(horizontal = 48.dp))
 
-                        Box(modifier = Modifier.padding(start = 8.dp)) {
+                        Box(modifier = Modifier.align(Alignment.CenterEnd)) {
                             overflowButton()
                         }
                     }

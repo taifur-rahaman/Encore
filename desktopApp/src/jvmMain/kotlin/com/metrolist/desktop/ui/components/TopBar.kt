@@ -193,6 +193,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.ui.components.PlayerControlColors
 import com.metrolist.shared.ui.components.playbackMarquee
+import com.metrolist.shared.ui.icons.EncoreIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.LocalNavigator
@@ -236,6 +237,7 @@ fun DesktopWindowScope.CustomTitleBar(
                 if (isMacOS) {
                     Spacer(Modifier.width(12.dp))
                 }
+                SidePanelButton()
                 AccountMenuButton()
                 TopBarNavigationButtons(
                     canGoBack = canGoBack,
@@ -329,6 +331,7 @@ fun DesktopWindowScope.TopBarWithPlayer(
             background = colorScheme.background,
             startSpacing = 4.dp,
             start = {
+                SidePanelButton()
                 AccountMenuButton()
                 TopBarNavigationButtons(
                     canGoBack = canGoBack,
@@ -785,6 +788,18 @@ private fun TitleBarLayout(
             }
         }
     }
+}
+
+@Composable
+private fun SidePanelButton() {
+    if (!LibraryState.hasSidePanel) return
+    val shown = Settings.shared.encoreSidePanel
+    TopBarNavigationButton(
+        icon = if (shown) EncoreIcons.SidePanelOn else EncoreIcons.SidePanel,
+        contentDescription = if (shown) "Hide side panel (Ctrl+B)" else "Show side panel (Ctrl+B)",
+        enabled = true,
+        onClick = LibraryState::toggleSidePanel,
+    )
 }
 
 @Composable

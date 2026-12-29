@@ -14,6 +14,7 @@ import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import com.metrolist.android.update.AppUpdateManager
 import com.metrolist.shared.encore.EncoreStore
 
 /** Asks once for what keeps music alive with the screen off. Some phones close apps that lack it. */
@@ -26,7 +27,13 @@ internal class AndroidBackground(
     /** Xiaomi, Redmi and POCO phones have a switch of their own that no app can read. */
     private val xiaomi = listOf(Build.MANUFACTURER, Build.BRAND).any { it.lowercase() in setOf("xiaomi", "redmi", "poco") }
 
-    override fun onResume(owner: LifecycleOwner) = refresh()
+    override fun onResume(owner: LifecycleOwner) {
+        refresh()
+        // Android's own question about installing an update opens over this screen.
+        AppUpdateManager.setForegroundActivity(activity, active = true)
+    }
+
+    override fun onPause(owner: LifecycleOwner) = AppUpdateManager.setForegroundActivity(activity, active = false)
 
     override fun onDestroy(owner: LifecycleOwner) {
         EncoreStore.backgroundStep.value = null

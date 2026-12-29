@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import com.metrolist.desktop.deviceconnect.DesktopDeviceConnect
 import com.metrolist.desktop.state.app.DesktopNavigation
 import com.metrolist.desktop.state.app.UiState
+import com.metrolist.desktop.state.content.LibraryState
 import com.metrolist.desktop.state.playback.LyricsState
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.desktop.utils.WaylandScale
@@ -491,6 +492,11 @@ internal fun handleShortcut(
 
     if (primary && !alt && keyCodeMatches(keyCode, Key.Slash, AwtKeyEvent.VK_SLASH)) {
         UiState.showShortcutsDialog = true
+        return true
+    }
+
+    if (primary && !shift && !alt && keyCodeMatches(keyCode, Key.B, AwtKeyEvent.VK_B)) {
+        LibraryState.toggleSidePanel()
         return true
     }
 

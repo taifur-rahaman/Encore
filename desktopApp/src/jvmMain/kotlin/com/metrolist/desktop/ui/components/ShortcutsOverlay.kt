@@ -445,6 +445,7 @@ private fun shortcutCategories(
                         stringResource(Res.string.shortcut_open_search),
                         listOf(listOf(modKey, "K"), listOf("/"), listOf(modKey, "F")),
                     ),
+                    ShortcutItem("Show or hide the side panel", listOf(listOf(modKey, "B"))),
                     ShortcutItem(stringResource(Res.string.shortcut_toggle_lyrics), listOf(listOf("L"))),
                     ShortcutItem(stringResource(Res.string.shortcut_toggle_queue), listOf(listOf("Q"))),
                     ShortcutItem(stringResource(Res.string.shortcut_toggle_device_connect), listOf(listOf("D"))),

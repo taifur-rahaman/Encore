@@ -729,6 +729,21 @@ object AppUpdateManager {
     internal fun onPackageReplaced(context: Context) {
         cancelInstallPromptNotification(context)
         cancelInstallResultNotification(context)
+        // An app may not reopen itself after an update, so this is the way back in.
+        val open = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+        if (!canPostNotifications(context)) return
+        ensureNotificationChannel(context)
+        context.getSystemService(NotificationManager::class.java).notify(
+            INSTALL_RESULT_NOTIFICATION_ID,
+            NotificationCompat
+                .Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle("Encore is up to date")
+                .setContentText("Tap to open it")
+                .setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(context, INSTALL_RESULT_NOTIFICATION_ID, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+                .build(),
+        )
     }
 
     private fun resolveInstallErrorMessage(

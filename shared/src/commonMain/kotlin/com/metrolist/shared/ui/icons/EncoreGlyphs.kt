@@ -19,6 +19,8 @@ private fun glyph(name: String, mirror: Boolean, line: String, solid: String = "
     }.build()
 
 internal object EncoreGlyphs {
+    val SidePanel by lazy { glyph("SidePanel", true, "M5.5 5h13a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-13a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z M9.5 5v14", "") }
+    val SidePanelOn by lazy { glyph("SidePanelOn", true, "M5.5 5h13a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-13a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z M9.5 5v14", "", "M5.5 5h4v14h-4a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z") }
     val Previous by lazy { glyph("Previous", false, "M5.25 5.5v13", "M18.5 6.4v11.2a.9.9 0 0 1-1.4.75l-8.3-5.6a.9.9 0 0 1 0-1.5l8.3-5.6a.9.9 0 0 1 1.4.75z") }
     val Next by lazy { glyph("Next", false, "M18.75 5.5v13", "M5.5 6.4v11.2a.9.9 0 0 0 1.4.75l8.3-5.6a.9.9 0 0 0 0-1.5L6.9 5.65a.9.9 0 0 0-1.4.75z") }
     val Play by lazy { glyph("Play", false, "", "M7 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L8.53 4.75A1 1 0 0 0 7 5.6z") }
@@ -99,4 +101,10 @@ internal object EncoreGlyphs {
     val MicOn by lazy { glyph("MicOn", false, "M12 3.75h0a3 3 0 0 1 3 3v4.5a3 3 0 0 1 -3 3h-0a3 3 0 0 1 -3 -3v-4.5a3 3 0 0 1 3 -3z M5.75 11.5a6.25 6.25 0 0 0 12.5 0M12 17.75v2.75", "M12 3.75h0a3 3 0 0 1 3 3v4.5a3 3 0 0 1 -3 3h-0a3 3 0 0 1 -3 -3v-4.5a3 3 0 0 1 3 -3z") }
     val Lock by lazy { glyph("Lock", false, "M7.5 10.5h9a2 2 0 0 1 2 2v5.25a2 2 0 0 1 -2 2h-9a2 2 0 0 1 -2 -2v-5.25a2 2 0 0 1 2 -2z M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5", "") }
     val Globe by lazy { glyph("Globe", false, "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z M12 4c-2.2 2.2-3.3 5-3.3 8s1.1 5.8 3.3 8c2.2-2.2 3.3-5 3.3-8S14.2 6.2 12 4zM4 12h16", "") }
+}
+
+/** The glyphs the desktop module draws itself. */
+object EncoreIcons {
+    val SidePanel: ImageVector get() = EncoreGlyphs.SidePanel
+    val SidePanelOn: ImageVector get() = EncoreGlyphs.SidePanelOn
 }

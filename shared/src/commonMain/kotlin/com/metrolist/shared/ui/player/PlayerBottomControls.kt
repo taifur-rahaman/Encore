@@ -99,8 +99,6 @@ internal fun PlayerBottomControls(
     onIsLyricsVisibleChange: (Boolean) -> Unit,
     onDeviceConnectClick: (() -> Unit)? = null,
     isDeviceConnectActive: Boolean = false,
-    onCastClick: (() -> Unit)? = null,
-    isCasting: Boolean = false,
     onVideoClick: (() -> Unit)? = null,
     isVideoActive: Boolean = false,
     isVideoEnabled: Boolean = true,
@@ -154,14 +152,14 @@ internal fun PlayerBottomControls(
                 if (!compactHandleSpace) Spacer(modifier = Modifier.height(16.dp))
             }
         }
-        Row(
+        // The group sits on the screen's own centre line, whatever stands on either side of it.
+        Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = if (onCollapse != null) Arrangement.spacedBy(8.dp) else Arrangement.SpaceBetween,
+            contentAlignment = Alignment.Center,
         ) {
             if (onCollapse != null) {
                 FilledTonalIconButton(
@@ -172,6 +170,7 @@ internal fun PlayerBottomControls(
                     shapes = IconButtonDefaults.shapes(shape = CircleShape),
                     modifier =
                         Modifier
+                            .align(Alignment.CenterStart)
                             .size(touchTarget)
                             .focusedPlayerBorder(CircleShape)
                             .playerControlBlend(),
@@ -189,10 +188,9 @@ internal fun PlayerBottomControls(
                 }
             }
 
-            // With a leading collapse button the group sits centered between the two side buttons.
             Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = if (onCollapse != null) Alignment.Center else Alignment.CenterStart,
+                modifier = Modifier.padding(horizontal = touchTarget + 8.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 PlayerConnectedButtonGroup(
                     onQueueClick = onOpenQueue,
@@ -204,9 +202,9 @@ internal fun PlayerBottomControls(
                     isLyricsActive = isLyricsVisible,
                     isQueueActive = false,
                     compact = false,
-                    // Shuffle and repeat sit beside Play; an unset sleep timer is in the More menu.
+                    // Shuffle and repeat sit beside Play.
                     onSleepTimerClick =
-                        if (sleepTimerState.isActive && !isListenTogetherGuest) {
+                        if (!isListenTogetherGuest) {
                             {
                                 hapticManager.perform(HapticEvent.PRESS)
                                 onShowSleepTimer()
@@ -222,8 +220,6 @@ internal fun PlayerBottomControls(
                     sleepTimerContentDescription = sleepTimerContentDescription(sleepTimerState),
                     onDeviceConnectClick = onDeviceConnectClick,
                     isDeviceConnectActive = isDeviceConnectActive,
-                    onCastClick = onCastClick,
-                    isCasting = isCasting,
                     onVideoClick = onVideoClick,
                     isVideoActive = isVideoActive,
                     isVideoEnabled = isVideoEnabled,
@@ -232,6 +228,7 @@ internal fun PlayerBottomControls(
             }
 
             Row(
+                modifier = Modifier.align(Alignment.CenterEnd),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {

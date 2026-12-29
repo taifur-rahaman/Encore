@@ -369,7 +369,8 @@ android {
         applicationId = "io.encore.player"
         minSdk = 24
         targetSdk = 37
-        versionCode = 158
+        // Metrolist 14.2.1 was 158, and Android refuses to go back.
+        versionCode = 1_000 + providers.gradleProperty("encoreBuild").get().toInt()
         versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

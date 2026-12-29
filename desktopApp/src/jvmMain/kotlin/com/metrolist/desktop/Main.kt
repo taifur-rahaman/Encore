@@ -15,6 +15,7 @@
 package com.metrolist.desktop
 
 import androidx.compose.runtime.LaunchedEffect
+import com.metrolist.desktop.encore.DesktopUpdate
 import com.metrolist.shared.encore.EncoreStore
 import com.metrolist.desktop.state.content.ArtistState
 import com.metrolist.desktop.state.content.PlaylistAlbumState
@@ -1454,6 +1455,7 @@ private fun runDesktopApp(args: Array<String>) {
             ComposeTrayManager.initialize {
                 shutdownApp { exitProcess(0) }
             }
+            DesktopUpdate.quit = { shutdownApp { exitProcess(0) } }
             DesktopSingleInstance.setRestoreHandler { payload ->
                 ComposeTrayManager.showWindow()
                 if (DesktopUrlHandler.canHandle(payload)) {

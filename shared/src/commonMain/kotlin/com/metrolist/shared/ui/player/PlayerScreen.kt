@@ -1689,7 +1689,7 @@ fun PlayerScreen(
                 when {
                     isFullscreen -> true
                     useLandscapeLayout -> !landscapeLyricsExpanded
-                    else -> !playerActionsAtBottom && !canvasMinimalUi && !(uiState.isLyricsVisible && uiState.isLyricsExpanded)
+                    else -> playerActionsAtBottom || (!canvasMinimalUi && !(uiState.isLyricsVisible && uiState.isLyricsExpanded))
                 }
             LaunchedEffect(useLandscapeLayout, canExpandLandscapeLyrics, uiState.isLyricsExpanded) {
                 if (useLandscapeLayout && !canExpandLandscapeLyrics && uiState.isLyricsExpanded) {
@@ -1717,46 +1717,44 @@ fun PlayerScreen(
             val queueHandlesBack by remember(queueSheetState, useLandscapeLayout) {
                 derivedStateOf { !useLandscapeLayout && queueSheetState.progress > 0.2f }
             }
-            // Phone landscape has no room above the controls, so cast and the audio/video switch move into the player menu.
-            val landscapeMenuActions =
-                if (useLandscapeLayout && !isTv && !landscapeQueueVisible) {
-                    buildList {
-                        if (showVideoButton) {
-                            add(
-                                PlayerMenuAction(
-                                    icon =
-                                        if (isVideoModeActive) {
-                                            MetrolistIcons.Outlined.Headphones
-                                        } else {
-                                            MetrolistIcons.Outlined.SmartDisplay
-                                        },
-                                    title =
-                                        stringResource(
-                                            if (isVideoModeActive) Res.string.switch_to_audio else Res.string.switch_to_video,
-                                        ),
-                                    isLoading = isVideoModeResolving,
-                                    onClick = {
-                                        showPlayerMenu = false
-                                        playerConnection?.setVideoMode(!isVideoModeActive)
+            // Phone landscape has no room above the controls, so the audio/video switch moves into the player menu.
+            val menuActions =
+                buildList {
+                    if (showVideoButton && useLandscapeLayout && !isTv && !landscapeQueueVisible) {
+                        add(
+                            PlayerMenuAction(
+                                icon =
+                                    if (isVideoModeActive) {
+                                        MetrolistIcons.Outlined.Headphones
+                                    } else {
+                                        MetrolistIcons.Outlined.SmartDisplay
                                     },
-                                ),
-                            )
-                        }
-                        if (!isListenTogetherGuest && platform.supportsCasting && Settings.shared.isPlayerCastButtonVisible) {
-                            add(
-                                PlayerMenuAction(
-                                    icon = if (castState.isConnected) MetrolistIcons.Filled.Cast else MetrolistIcons.Outlined.Cast,
-                                    title = stringResource(Res.string.cast),
-                                    onClick = {
-                                        showPlayerMenu = false
-                                        openCastDialog()
-                                    },
-                                ),
-                            )
-                        }
+                                title =
+                                    stringResource(
+                                        if (isVideoModeActive) Res.string.switch_to_audio else Res.string.switch_to_video,
+                                    ),
+                                isLoading = isVideoModeResolving,
+                                onClick = {
+                                    showPlayerMenu = false
+                                    playerConnection?.setVideoMode(!isVideoModeActive)
+                                },
+                            ),
+                        )
                     }
-                } else {
-                    emptyList()
+                    if (!isTv && !isListenTogetherGuest && platform.supportsCasting &&
+                        (Settings.shared.castEnabled || Settings.shared.deviceConnectEnabled)
+                    ) {
+                        add(
+                            PlayerMenuAction(
+                                icon = if (castState.isConnected || controlsOther != null) MetrolistIcons.Filled.Devices else MetrolistIcons.Outlined.Devices,
+                                title = "Connected devices",
+                                onClick = {
+                                    showPlayerMenu = false
+                                    openCastDialog()
+                                },
+                            ),
+                        )
+                    }
                 }
             val queuePanelWidth = minOf(480.dp, screenWidth / 2)
             val queuePanelSlidePx = with(LocalDensity.current) { queuePanelWidth.toPx() } / 2f
@@ -2640,62 +2638,6 @@ fun PlayerScreen(
                                                             )
                                                         }
                                                     }
-
-                                                    Row(
-                                                        modifier = Modifier.align(Alignment.CenterEnd),
-                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                    ) {
-                                                        if (!isTv && !isListenTogetherGuest && platform.supportsCasting &&
-                                                            Settings.shared.isPlayerCastButtonVisible
-                                                        ) {
-                                                            FilledIconButton(
-                                                                onClick = {
-                                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                                    openCastDialog()
-                                                                },
-                                                                shapes = IconButtonDefaults.shapes(shape = CircleShape),
-                                                                colors =
-                                                                    IconButtonDefaults.filledIconButtonColors(
-                                                                        containerColor =
-                                                                            if (playerType != PlayerType.CLASSIC && castState.isConnected) {
-                                                                                playerAccentContainerColor().copy(
-                                                                                    alpha = topActionContainerColor.alpha,
-                                                                                )
-                                                                            } else {
-                                                                                topActionContainerColor
-                                                                            },
-                                                                        contentColor =
-                                                                            if (playerType != PlayerType.CLASSIC && castState.isConnected) {
-                                                                                playerOnAccentContentColor()
-                                                                            } else {
-                                                                                topActionContentColor
-                                                                            },
-                                                                    ),
-                                                                modifier =
-                                                                    Modifier
-                                                                        .size(36.dp)
-                                                                        .then(
-                                                                            if (useLightClassicActionColors) {
-                                                                                Modifier
-                                                                            } else {
-                                                                                Modifier.playerControlBlend()
-                                                                            },
-                                                                        ),
-                                                            ) {
-                                                                Icon(
-                                                                    imageVector =
-                                                                        if (castState.isConnected) {
-                                                                            MetrolistIcons.Filled.Cast
-                                                                        } else {
-                                                                            MetrolistIcons.Outlined.Cast
-                                                                        },
-                                                                    contentDescription = stringResource(Res.string.cast),
-                                                                    modifier = Modifier.size(20.dp),
-                                                                )
-                                                            }
-                                                        }
-                                                    }
                                                 }
                                             }
 
@@ -3448,21 +3390,6 @@ fun PlayerScreen(
                                                 isLyricsVisible = uiState.isLyricsVisible,
                                                 onIsLyricsVisibleChange = { visible -> viewModel.setLyricsVisible(visible) },
                                                 isListenTogetherGuest = isListenTogetherGuest,
-                                                onCastClick =
-                                                    if (playerActionsAtBottom &&
-                                                        !isTv &&
-                                                        !isListenTogetherGuest &&
-                                                        platform.supportsCasting &&
-                                                        Settings.shared.isPlayerCastButtonVisible
-                                                    ) {
-                                                        {
-                                                            hapticManager.perform(HapticEvent.PRESS)
-                                                            openCastDialog()
-                                                        }
-                                                    } else {
-                                                        null
-                                                    },
-                                                isCasting = castState.isConnected,
                                                 onVideoClick =
                                                     if (playerActionsAtBottom && showVideoButton) {
                                                         {
@@ -3655,7 +3582,7 @@ fun PlayerScreen(
                                         showPlayerMenu = false
                                         showSongDetails = true
                                     },
-                                    extraActions = landscapeMenuActions,
+                                    extraActions = menuActions,
                                 )
                             }
 

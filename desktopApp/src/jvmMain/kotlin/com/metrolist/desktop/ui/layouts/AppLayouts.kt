@@ -255,6 +255,7 @@ private fun DesktopNavigationScaffold(
                 }
             }
         },
+        railVisible = Settings.shared.encoreSidePanel,
         isEditing = LibraryState.isEditingSidebar,
         onReorderFinished = { order ->
             LibraryState.saveSidebarNavItems(reorderSidebarNavItems(LibraryState.sidebarNavItems, order))
@@ -317,6 +318,7 @@ private fun DesktopWindowScope.AdaptiveDesktopLayout(
 
     // Only the rail can show the editor and its Done button.
     LaunchedEffect(isNavigationRail) {
+        LibraryState.hasSidePanel = isNavigationRail
         if (!isNavigationRail) LibraryState.isEditingSidebar = false
     }
 
@@ -383,7 +385,7 @@ private fun DesktopWindowScope.AdaptiveDesktopLayout(
             Column(Modifier.fillMaxSize()) {
                 MainLayoutContent(
                     // The rail already spaces its items from the content.
-                    startPadding = if (isNavigationRail) 0.dp else MainContentPadding,
+                    startPadding = if (isNavigationRail && Settings.shared.encoreSidePanel) 0.dp else MainContentPadding,
                     layoutState = layoutState,
                     colorScheme = colorScheme,
                     route = route,

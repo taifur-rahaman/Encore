@@ -45,6 +45,10 @@ object EncoreMixes {
         if (familiar.size >= 3) result += Mix("Smart shuffle", "Songs you love, with new ones mixed in", familiar, familiar.take(3), familiar.reversed())
         val repeat = month.filter { it.plays >= 3 }.sortedByDescending { it.plays }.take(30).map { it.song }
         if (repeat.size >= 5) result += Mix("On repeat", "What you kept playing this month", repeat)
+        EncorePlaylist.entries.forEach { playlist ->
+            val songs = playlist.songs(all, today)
+            if (songs.size >= EncorePlaylist.ENOUGH) result += Mix(playlist.title, playlist.line, songs)
+        }
         all
             .filter { it.artist.isNotBlank() }
             .groupBy { it.artist }

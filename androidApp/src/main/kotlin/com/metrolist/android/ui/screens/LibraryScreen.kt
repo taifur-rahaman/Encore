@@ -87,6 +87,9 @@ import com.metrolist.android.ui.utils.playSong
 import com.metrolist.android.utils.shareText
 import com.metrolist.android.viewmodels.LibraryViewModel
 import com.metrolist.android.viewmodels.loadOrderedCachedSongs
+import com.metrolist.shared.encore.toSongItem
+import com.metrolist.shared.encore.EncoreStore
+import com.metrolist.shared.encore.EncorePlaylist
 import com.metrolist.shared.api.playlistSongs
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.toSongItem
@@ -413,7 +416,11 @@ fun LibraryScreen(
                 }
 
                 else -> {
-                    emptyList()
+                    EncorePlaylist
+                        .of(type)
+                        ?.songs(EncoreStore.plays.value, java.time.LocalDate.now().toEpochDay())
+                        ?.map { it.toSongItem() }
+                        .orEmpty()
                 }
             }
         return BlockedContent.filterSongs(songs)

@@ -51,6 +51,14 @@ The signing key is in `~/.config/encore`. Without it, updates cannot install ove
 
 Metrolist's updater is off in both apps because it would replace Encore.
 
+## Giving out a new version
+
+Raise `encoreBuild` in `gradle.properties` by one, build both apps, then run `tools/publish-update.py` once for the phone (into `Share/Encore`) and once for the PC (beside the installed folder). Each app finds its note within two minutes and shows "Update now" on Home. Nothing is downloaded.
+
+- The note is written last, so half-synced files are never offered. The phone also checks the file's hash and Android checks the signature.
+- The PC swaps folders through `swap.ps1` after it closes, keeps the old version as `Encore.old` and goes back to it if the new one cannot start.
+- Never put the PC version in `Share`: it would sync to the phone.
+
 ## The look (from 2026-12-29)
 
 The listener asked for simple and elegant, like [Prism](https://github.com/Yigder/Prism) (GPL-3.0), so the look follows it.

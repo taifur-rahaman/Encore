@@ -37,6 +37,7 @@ import com.metrolist.android.carlights.CarLights
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.di.appModule
 import com.metrolist.android.encore.AndroidPlays
+import com.metrolist.android.encore.AndroidUpdate
 import com.metrolist.android.locale.AppLocale
 import com.metrolist.android.onboarding.LegacyInstallMigration
 import com.metrolist.android.onboarding.OnboardingManager
@@ -516,6 +517,7 @@ class App :
 
     private fun startDatabaseDependentServices() {
         AndroidPlays.followYouTube(get<CoroutineScope>()) { get<MusicDatabase>() }
+        AndroidUpdate.start(this, get<CoroutineScope>())
         get<CoroutineScope>().launch(Dispatchers.IO) {
             SongLikeState.recoverDatabaseLikes(get<MusicDatabase>())
         }

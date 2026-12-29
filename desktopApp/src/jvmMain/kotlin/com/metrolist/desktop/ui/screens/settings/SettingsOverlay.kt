@@ -458,6 +458,7 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                         onEditSidebar = {
                             UiState.showSettings = false
                             PlayerState.closeFullscreenPlayer()
+                            com.metrolist.shared.settings.Settings.shared.encoreSidePanel = true
                             LibraryState.isEditingSidebar = true
                         },
                         onOpenArtist = { artistId ->

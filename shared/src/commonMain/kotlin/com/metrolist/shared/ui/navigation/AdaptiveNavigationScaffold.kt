@@ -3,6 +3,7 @@
 package com.metrolist.shared.ui.navigation
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -307,6 +308,7 @@ fun <T> AdaptiveNavigationScaffold(
     navigationItemVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
     itemModifier: @Composable (T) -> Modifier = { Modifier },
     railEditingHeader: @Composable () -> Unit = {},
+    railVisible: Boolean = true,
     isEditing: Boolean = false,
     onReorderFinished: ((List<T>) -> Unit)? = null,
     onToggleVisibility: ((T) -> Unit)? = null,
@@ -384,6 +386,7 @@ fun <T> AdaptiveNavigationScaffold(
                     named = navigationSuiteType == NavigationSuiteType.WideNavigationRailExpanded,
                     onReorderFinished = onReorderFinished,
                     onToggleVisibility = onToggleVisibility,
+                    shown = railVisible,
                 )
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -444,10 +447,12 @@ private fun <T> DesktopWideNavigationRail(
     named: Boolean,
     onReorderFinished: ((List<T>) -> Unit)?,
     onToggleVisibility: ((T) -> Unit)?,
+    shown: Boolean = true,
 ) {
     val showEditor = isEditing && onReorderFinished != null && onToggleVisibility != null
+    val fullWidth = if (showEditor || named) WideNavigationRailExpandedWidth else WideNavigationRailCollapsedWidth
     val animatedWidth by animateDpAsState(
-        targetValue = if (showEditor || named) WideNavigationRailExpandedWidth else WideNavigationRailCollapsedWidth,
+        targetValue = if (shown || showEditor) fullWidth else 0.dp,
         animationSpec =
             spring(
                 dampingRatio = 0.82f,
@@ -455,12 +460,16 @@ private fun <T> DesktopWideNavigationRail(
             ),
         label = "sidebarWidth",
     )
+    // Nothing hidden may stay reachable with the Tab key.
+    if (animatedWidth <= 0.dp) return
 
     Surface(
         modifier =
             Modifier
                 .width(animatedWidth)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .clipToBounds()
+                .then(if (shown || showEditor) Modifier else Modifier.wrapContentWidth(Alignment.End, unbounded = true).width(fullWidth)),
         color = MaterialTheme.colorScheme.background,
     ) {
         Box(

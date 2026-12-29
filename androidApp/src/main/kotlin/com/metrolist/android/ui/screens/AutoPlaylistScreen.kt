@@ -191,6 +191,10 @@ fun AutoPlaylistScreen(
     onAlbumClick: ((String) -> Unit)? = null,
     onOpenDownloadQueue: () -> Unit = {},
 ) {
+    com.metrolist.shared.encore.EncorePlaylist.of(type)?.let { playlist ->
+        com.metrolist.shared.ui.encore.EncorePlaylistScreen(playlist, onBackClick, LocalMiniPlayerBottomInset.current)
+        return
+    }
     val playerConnection = LocalPlayerConnection.current
     val database: MusicDatabase = koinInject()
     val audioCacheManager: AudioCacheManager = koinInject()

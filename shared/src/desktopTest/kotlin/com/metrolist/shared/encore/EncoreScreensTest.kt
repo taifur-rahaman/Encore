@@ -45,6 +45,7 @@ import com.metrolist.shared.viewmodels.HomeViewModel
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
+import com.metrolist.shared.ui.encore.EncorePlaylistScreen
 import com.metrolist.shared.ui.encore.EncoreSongDialog
 import com.metrolist.shared.ui.encore.EncoreStatsScreen
 import com.metrolist.shared.ui.encore.encoreTypography
@@ -172,6 +173,14 @@ class EncoreScreensTest {
         repeat(7) { chapter ->
             draw("stats-pc-$chapter", 1400, 3000, 1f) { EncoreStatsScreen(onOpenClassic = {}, startChapter = chapter) }
             draw("stats-phone-$chapter", 824, 6000, 2f) { EncoreStatsScreen(onOpenClassic = {}, startChapter = chapter) }
+        }
+    }
+
+    @Test fun selfBuildingPlaylists() {
+        load()
+        EncorePlaylist.entries.forEach { playlist ->
+            draw("${playlist.type}-pc", 1200, 700, 1f) { EncorePlaylistScreen(playlist, {}) }
+            draw("${playlist.type}-phone", 824, 1700, 2f) { EncorePlaylistScreen(playlist, {}) }
         }
     }
 

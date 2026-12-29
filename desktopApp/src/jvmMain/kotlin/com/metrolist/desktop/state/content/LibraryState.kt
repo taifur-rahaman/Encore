@@ -66,6 +66,15 @@ object LibraryState {
 
     var isEditingSidebar by mutableStateOf(false)
 
+    /** Set by the layout: a narrow window has a bar at the bottom instead of a side panel. */
+    var hasSidePanel by mutableStateOf(true)
+
+    fun toggleSidePanel() {
+        if (!hasSidePanel) return
+        isEditingSidebar = false
+        Settings.shared.encoreSidePanel = !Settings.shared.encoreSidePanel
+    }
+
     fun saveSidebarNavItems(items: List<NavItem>) {
         sidebarNavItems = items
         val stringValue = items.joinToString(",") { "${it.id}:${it.visible}" }

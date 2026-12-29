@@ -594,8 +594,6 @@ private fun FullscreenControlsOverlay(
                                 onSleepTimerClick = onShowSleepTimer.takeIf { canControlPlayback },
                                 onSubtitleClick = onToggleSubtitle,
                                 isSubtitleActive = uiState.isSubtitleActive,
-                                onCastClick = onOpenCast.takeIf { canControlPlayback },
-                                isCasting = isCasting,
                                 touchTarget = 40.dp,
                             )
                         }
@@ -725,8 +723,6 @@ private fun FullscreenConnectedButtonGroup(
     onSleepTimerClick: (() -> Unit)?,
     onSubtitleClick: () -> Unit,
     isSubtitleActive: Boolean,
-    onCastClick: (() -> Unit)?,
-    isCasting: Boolean,
     touchTarget: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -751,8 +747,6 @@ private fun FullscreenConnectedButtonGroup(
         sleepTimerContentDescription = sleepTimerContentDescription(sleepTimerState),
         onSubtitleClick = onSubtitleClick,
         isSubtitleActive = isSubtitleActive,
-        onCastClick = onCastClick,
-        isCasting = isCasting,
         touchTarget = touchTarget,
     )
 }

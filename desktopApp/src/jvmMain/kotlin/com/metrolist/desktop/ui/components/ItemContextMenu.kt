@@ -90,6 +90,7 @@ import com.metrolist.desktop.storage.SongCacheManager
 import com.metrolist.desktop.storage.playlistDownloadProgress
 import com.metrolist.desktop.storage.playlistDownloadState
 import com.metrolist.desktop.utils.exportCollection
+import com.metrolist.shared.encore.toSongItem
 import com.metrolist.shared.api.playlistSongs
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.collectionPlayCounts
@@ -1096,6 +1097,11 @@ private suspend fun loadMediaSongs(
         if (item is PlaylistItem && item.id.startsWith("auto:")) {
             val database = GlobalContext.get().get<MusicDatabase>()
             val dao = database.dao()
+            com.metrolist.shared.encore.EncorePlaylist.of(item.id.removePrefix("auto:"))?.let { playlist ->
+                return@withContext playlist
+                    .songs(com.metrolist.shared.encore.EncoreStore.plays.value, java.time.LocalDate.now().toEpochDay())
+                    .map { it.toSongItem() }
+            }
             when (item.id.removePrefix("auto:")) {
                 "liked" -> {
                     SongLikeState.awaitCompleteLikes().orEmpty()

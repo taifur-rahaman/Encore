@@ -134,6 +134,11 @@ import java.io.File
 
 @Composable
 fun LocalPlaylistScreen(type: String) {
+    com.metrolist.shared.encore.EncorePlaylist.of(type)?.let { playlist ->
+        val navigator = LocalNavigator.current
+        com.metrolist.shared.ui.encore.EncorePlaylistScreen(playlist, onBack = { navigator.goBack() })
+        return
+    }
     when (type) {
         "liked" -> LikedPlaylistScreen()
         "top100" -> TopPlaylistScreen()

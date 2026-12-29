@@ -70,6 +70,7 @@ import com.metrolist.shared.encore.EncoreDiscover
 import com.metrolist.shared.encore.EncoreMixes
 import com.metrolist.shared.encore.EncoreStats
 import com.metrolist.shared.encore.EncoreStore
+import com.metrolist.shared.encore.EncoreUpdate
 import com.metrolist.shared.encore.Mix
 import com.metrolist.shared.encore.PlayRecord
 import com.metrolist.shared.encore.PlayedSong
@@ -118,6 +119,24 @@ internal fun ConnectCard(
     EncoreCard("Connect to your PC", "Your plays, your place in a song and lyrics then stay the same on both", modifier.fillMaxWidth()) {
         Text("Android opens your Encore folder. Tap Use this folder, then Allow. You only do this once.", style = MaterialTheme.typography.bodyLarge, color = EncoreColors.Ink)
         Play("Connect", pick)
+    }
+}
+
+/** Says that a new version is ready, what it brings, and puts it in with one press. */
+@Composable
+internal fun UpdateCard(modifier: Modifier = Modifier) {
+    val offer by EncoreUpdate.offer.collectAsState()
+    val ready = offer ?: return
+    EncoreCard("A new Encore is ready", if (ready.working) "Installing. Encore closes for a moment." else "Your music stops while it installs", modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ready.note.notes.forEach { Text("• $it", style = MaterialTheme.typography.bodyLarge, color = EncoreColors.Ink) }
+        }
+        ready.problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = EncoreColors.Soft) }
+        if (ready.working) return@EncoreCard
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Play("Update now", ready.install)
+            Chip("Later", false, EncoreUpdate::later)
+        }
     }
 }
 
@@ -171,9 +190,8 @@ fun rememberEncoreHome(): EncoreHomeFacts? {
                     EncoreStats.setlist(plays, hour).takeIf { it.size >= 3 }.orEmpty(),
                     EncoreStats.handoff(plays + paused, EncoreStore.deviceId, now),
                     listOf(
+                        // Never skipped and Gone quiet are among the mixes.
                         "Rising this week" to life.rising,
-                        "Songs you forgot you loved" to life.forgotten,
-                        "Never skipped" to life.neverSkipped,
                     ).filter { it.second.size >= 3 }.map { (title, songs) -> title to songs.take(20).map { it.song } },
                     EncoreMixes.of(plays, today()),
                     plays.sortedByDescending { it.start }.map { it.song }.distinctBy { it.id }.take(8),
@@ -209,6 +227,7 @@ fun LazyListScope.encoreHome(
 
     item(key = "encore_connect") {
         Column {
+            UpdateCard(Modifier.padding(horizontal = side).padding(bottom = 16.dp))
             PlayingOn(Modifier.padding(horizontal = side).padding(bottom = 16.dp))
             PairWhenNearby(side)
             ConnectWhenNeeded(side)

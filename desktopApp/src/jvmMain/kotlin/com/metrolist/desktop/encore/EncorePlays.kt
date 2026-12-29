@@ -39,6 +39,7 @@ internal object EncorePlays {
     fun start(scope: CoroutineScope) {
         log.start()
         writer.start(scope)
+        DesktopUpdate.start(scope)
         RemoteSelection.listener = recorder::hint
         EncoreRemote.start(scope, DesktopDeviceConnect.manager)
         log.followYouTube(scope) { GlobalContext.get().get<MusicDatabase>() }

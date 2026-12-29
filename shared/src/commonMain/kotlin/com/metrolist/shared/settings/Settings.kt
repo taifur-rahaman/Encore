@@ -920,6 +920,7 @@ class Settings(
     // Encore: on from the start, so the phone and the PC find each other.
     var deviceConnectEnabled by preference(true)
     var encorePairingDismissed by preference("")
+    var encoreSidePanel by preference(true)
     var deviceConnectDeviceId by preference("")
     var deviceConnectDeviceName by preference("")
     var deviceConnectPairedDevices by preference("")

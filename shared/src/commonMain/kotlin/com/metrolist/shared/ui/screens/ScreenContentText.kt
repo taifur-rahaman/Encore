@@ -199,6 +199,7 @@ fun libraryContentText() =
 
 @Composable
 private fun libraryAutoPlaylistLabels(type: String): Pair<String, String>? {
+    com.metrolist.shared.encore.EncorePlaylist.of(type)?.let { return it.title to it.line }
     val resources =
         when (type) {
             "liked" -> Res.string.liked to Res.string.library_favorite_songs
@@ -235,6 +236,15 @@ fun libraryAutoPlaylists(hasNewUploads: Boolean = false): List<LibraryAutoPlayli
     val newLabel = stringResource(Res.string.new_label)
     val playlists =
         buildList {
+            com.metrolist.shared.encore.EncorePlaylist.entries.forEach {
+                val icon =
+                    when (it) {
+                        com.metrolist.shared.encore.EncorePlaylist.NEVER_SKIPPED -> MetrolistIcons.Rounded.Repeat
+                        com.metrolist.shared.encore.EncorePlaylist.GONE_QUIET -> MetrolistIcons.Outlined.History
+                        com.metrolist.shared.encore.EncorePlaylist.AFTER_MIDNIGHT -> MetrolistIcons.Default.Bedtime
+                    }
+                add(LibraryAutoPlaylist(it.type, it.title, it.line, icon))
+            }
             if (Settings.shared.showLikedPlaylist) {
                 val (title, subtitle) = checkNotNull(libraryAutoPlaylistLabels("liked"))
                 add(
