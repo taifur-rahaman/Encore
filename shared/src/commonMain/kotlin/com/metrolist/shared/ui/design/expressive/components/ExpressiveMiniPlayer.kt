@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.design.expressive.components
 
+import com.metrolist.shared.ui.player.smallPlayerCover
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
@@ -261,6 +262,7 @@ fun ExpressiveMiniPlayer(
                         contentAlignment = Alignment.Center,
                         modifier =
                             Modifier
+                                .smallPlayerCover()
                                 .size(artworkSize)
                                 .turn { artworkShapeRotation.value }
                                 .clip(artworkShape)

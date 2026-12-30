@@ -5,6 +5,8 @@
 
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.navigation.rememberNavigationMotion
+import com.metrolist.shared.ui.player.FlyingCover
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
@@ -212,6 +214,7 @@ fun BottomSheet(
     val container = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerSheetContainerState() else null }
     val artworkHandoff = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerArtworkHandoff() else null }
     val outlineCache = remember { PlayerSheetOutlineCache() }
+    val navigationMotion = rememberNavigationMotion().enabled
     val motionScheme = MaterialTheme.motionScheme
     val motion = remember(motionScheme) { PlayerSheetMotion(motionScheme) }
     val expandedColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 1f)
@@ -381,7 +384,10 @@ fun BottomSheet(
                         }
                     shadowElevation = if (style != null) style.elevation.toPx() * (1f - state.progress.coerceIn(0f, 0.5f) * 2f) else 0f
                     clip = true
-                }.onGloballyPositioned { container?.coordinates = it }
+                }.onGloballyPositioned {
+                    container?.coordinates = it
+                    artworkHandoff?.flight?.sheet = it
+                }
                 .drawWithContent {
                     val style = container?.style
                     val bounds = container?.bounds
@@ -493,6 +499,11 @@ fun BottomSheet(
                     collapsedContent()
                 }
             }
+        }
+
+        if (artworkHandoff != null && navigationMotion) {
+            artworkHandoff.flight.progress = { state.progress }
+            FlyingCover(artworkHandoff.flight)
         }
     }
 }

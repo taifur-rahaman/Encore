@@ -1,5 +1,6 @@
 package com.metrolist.shared.repository
 
+import com.metrolist.shared.encore.EncoreWebLyrics
 import com.metrolist.shared.api.lyrics.AiModelCatalog
 import com.metrolist.shared.api.lyrics.AiProviderPresets
 import com.metrolist.shared.api.lyrics.LyprioLyricsProvider
@@ -297,6 +298,13 @@ internal fun usableProviderLyrics(entries: List<LyricsEntry>): Boolean {
     return text.isNotEmpty() && !text.all { PLACEHOLDER_LYRIC.matches(it) }
 }
 
+private const val LOOKUP_VERSION = 1
+private const val WEB_LOOKUP_TIMEOUT_MS = 20_000L
+
+/** Saved by older versions: YouTube's speech recognition, which times every word and gets many of them wrong. */
+private fun isMachineCaption(saved: LyricsEntity): Boolean =
+    saved.provider == "YouTube Subtitle" && !saved.isUserSelected && Regex("""<\d+:\d+""").containsMatchIn(saved.lyrics)
+
 private val PLACEHOLDER_LYRIC = Regex("(?:test|sample|placeholder) (?:line|lyrics?)(?: \\d+)?[.!]?", RegexOption.IGNORE_CASE)
 
 class LyricsRepository(
@@ -309,6 +317,7 @@ class LyricsRepository(
     private val providerResultsDispatcher: CoroutineDispatcher? = Dispatchers.Default,
     private val aiModelCatalog: AiModelCatalog? = null,
     private val isOnline: () -> Boolean = { PlaybackNetworkStateStore.current.connected },
+    private val webLyrics: EncoreWebLyrics? = null,
 ) {
     private val translationLocksGuard = Mutex()
     private val translationLocks = linkedMapOf<String, Mutex>()
@@ -372,7 +381,7 @@ class LyricsRepository(
         cachedLyricsResult(
             databaseDao?.cachedLyrics(videoId),
             automaticLyricsProviders(preferredProviders, isVideoContext),
-        ) ?: EncoreLyrics.find(videoId)
+        )?.let { EncoreWebLyrics.withTiming(it, EncoreLyrics.written.value[videoId]?.lrc) } ?: EncoreLyrics.find(videoId)
 
     private fun cachedLyricsResult(
         entity: LyricsEntity?,
@@ -380,10 +389,10 @@ class LyricsRepository(
     ): LyricsWithProviderModel? =
         entity?.userLyrics?.let { LyricsWithProviderModel(it, USER_LYRICS_PROVIDER, isUserSelected = true) } ?: entity
             ?.takeIf {
-                it.provider != LyricsEntity.LYRICS_NOT_FOUND && it.lyrics.isNotBlank() &&
+                it.provider != LyricsEntity.LYRICS_NOT_FOUND && it.lyrics.isNotBlank() && !isMachineCaption(it) &&
                     (
                         it.isLegacyProtected || it.isUserSelected || isLocalLyricsProvider(it.provider) ||
-                            isRetiredLyricsProvider(it.provider) ||
+                            isRetiredLyricsProvider(it.provider) || it.provider == EncoreWebLyrics.PROVIDER ||
                             providerPriority(it.provider, providers) != Int.MAX_VALUE
                     ) &&
                     (it.isLegacyProtected || isLocalLyricsProvider(it.provider) || usableProviderLyrics(LyricsUtils.parseLyrics(it.lyrics)))
@@ -404,7 +413,8 @@ class LyricsRepository(
     ): LyricsWithProviderModel? =
         lookUpLyrics(
             videoId, title, artist, duration, album, preferredProviders, skipCache, isVideoContext, ignoreVideoIdentity, onLyricsAvailable,
-        ) ?: EncoreLyrics.find(videoId).takeUnless { ignoreVideoIdentity }
+        )?.let { EncoreWebLyrics.withTiming(it, EncoreLyrics.written.value[videoId]?.lrc) }
+            ?: EncoreLyrics.find(videoId).takeUnless { ignoreVideoIdentity }
 
     private suspend fun lookUpLyrics(
         videoId: String,
@@ -507,6 +517,17 @@ class LyricsRepository(
             val fetch = fetchProviderLyrics(lookupVideoId, title, artist, duration, album, provider, isVideoContext = isVideoContext)
             acceptFetch(fetch, index)
             if (bestTimingKind >= preferredTiming && index >= bestProviderIndex) break
+        }
+
+        if (finalResult == null && webLyrics != null) {
+            try {
+                finalResult = withTimeoutOrNull(WEB_LOOKUP_TIMEOUT_MS.milliseconds) { webLyrics.find(videoId, title, artist, duration) }
+                finalResult?.let { onLyricsAvailable(EncoreWebLyrics.withTiming(it, EncoreLyrics.written.value[videoId]?.lrc)) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                hadProviderFailure = true
+            }
         }
 
         val selectedResult = finalResult
@@ -732,6 +753,7 @@ class LyricsRepository(
             automaticLyricsProviders(preferredProviders, isVideoContext),
             isVideoContext,
             Settings.shared.preferWordSyncedLyrics,
+            LOOKUP_VERSION,
         )
 
     @Serializable
@@ -744,6 +766,8 @@ class LyricsRepository(
         val providers: List<LyricsProvider>,
         val isVideoContext: Boolean,
         val preferWordSynced: Boolean = false,
+        /** Raised when the search gets better, so songs without lyrics are looked up again. */
+        val version: Int = 0,
     )
 
     suspend fun selectProviderResult(

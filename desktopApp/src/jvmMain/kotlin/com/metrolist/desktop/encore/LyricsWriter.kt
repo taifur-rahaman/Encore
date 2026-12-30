@@ -2,6 +2,7 @@
 
 package com.metrolist.desktop.encore
 
+import com.metrolist.shared.encore.EncoreWebLyrics
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.desktop.storage.SongCacheManager
 import com.metrolist.shared.encore.EncoreLyrics
@@ -109,7 +110,8 @@ internal class LyricsWriter(
                 album = song.album,
                 isVideoContext = song.video,
             )
-        if (sourced != null) return remember(song, SOURCED)
+        // Words found online still need the times at which they are sung.
+        if (sourced != null && sourced.provider != EncoreWebLyrics.PROVIDER) return remember(song, SOURCED)
         // Losing the connection halfway looks the same as no lyrics.
         if (!PlaybackNetworkStateStore.current.connected) return
         val audio = SongCacheManager.audioToListenTo(song.toSongItem()) ?: return remember(song, FAILED)

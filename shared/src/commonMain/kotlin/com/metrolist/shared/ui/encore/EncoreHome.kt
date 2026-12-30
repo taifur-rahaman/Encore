@@ -4,6 +4,8 @@
 
 package com.metrolist.shared.ui.encore
 
+import com.metrolist.shared.encore.WeekFacts
+import com.metrolist.shared.encore.EncoreWeek
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -160,6 +162,8 @@ class EncoreHomeFacts internal constructor(
     internal val mixes: List<Mix>,
     internal val recent: List<PlayedSong>,
     internal val releases: List<AlbumItem>,
+    /** Last week as a story, from Sunday to Tuesday. */
+    internal val week: WeekFacts?,
 )
 
 /** What a tile on Home can do. Each app opens pages its own way. */
@@ -196,6 +200,7 @@ fun rememberEncoreHome(): EncoreHomeFacts? {
                     EncoreMixes.of(plays, today()),
                     plays.sortedByDescending { it.start }.map { it.song }.distinctBy { it.id }.take(8),
                     releases,
+                    today().let { day -> if (day - EncoreWeek.sunday(day) <= 2) EncoreWeek.last(plays, day) else null },
                 )
             }
     }
@@ -236,6 +241,8 @@ fun LazyListScope.encoreHome(
     if (tiles.isNotEmpty() || actions.shuffle != null || actions.recognize != null) {
         item(key = "encore_tiles") { Centered { QuickTiles(tiles, wide, side, actions) } }
     }
+    item(key = "encore_mood") { Centered { MoodBox(Modifier.padding(horizontal = side)) } }
+    facts?.week?.let { week -> item(key = "encore_week") { Centered { WeekOnHome(week, Modifier.padding(horizontal = side)) } } }
     val picks = spotlightPicks(shelves, dial.mapTo(mutableSetOf(), ::canonicalHomeItemId))
     if (facts == null || loading || picks.isNotEmpty() || facts.hasSpotlight) {
         item(key = "encore_spotlight") { Centered { Spotlight(facts, picks, wide, side, actions) } }

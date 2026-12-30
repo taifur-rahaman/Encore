@@ -10,6 +10,7 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
@@ -17,14 +18,17 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -59,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -83,8 +88,10 @@ import com.metrolist.shared.constants.GridScreenPadding
 import com.metrolist.shared.constants.GridTileSpacing
 import com.metrolist.shared.constants.currentGridCells
 import com.metrolist.shared.constants.gridTileColumns
+import com.metrolist.shared.encore.EncoreStore
 import com.metrolist.shared.encore.ReleaseKind
 import com.metrolist.shared.encore.releaseKindOf
+import com.metrolist.shared.encore.toSongItem
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.display_density
 import com.metrolist.shared.generated.resources.filter_downloaded
@@ -132,6 +139,7 @@ import com.metrolist.shared.settings.orderLibraryItems
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.components.AiBadge
+import com.metrolist.shared.ui.components.Artwork
 import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
@@ -148,7 +156,11 @@ import com.metrolist.shared.ui.components.menuAnchorSemantics
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.encore.ArtistHeading
 import com.metrolist.shared.ui.encore.CategoryRow
+import com.metrolist.shared.ui.encore.EncoreColors
+import com.metrolist.shared.ui.encore.Poster
 import com.metrolist.shared.ui.encore.ReleaseHeading
+import com.metrolist.shared.ui.encore.SongTile
+import com.metrolist.shared.ui.encore.count
 import com.metrolist.shared.ui.encore.leadArtist
 import com.metrolist.shared.ui.encore.libraryArtistRows
 import com.metrolist.shared.ui.encore.libraryReleaseKinds
@@ -609,6 +621,11 @@ fun LibraryContent(
                     }
                     val reorderScrollConnection =
                         remember(reorderState) { LibraryReorderScrollConnection { reorderState.isAnyItemDragging } }
+                    val plays by EncoreStore.plays.collectAsStateWithLifecycle()
+                    val lately =
+                        remember(plays) {
+                            plays.asReversed().asSequence().map { it.song }.filter { !it.local && it.art != null }.distinctBy { it.id }.take(24).toList()
+                        }
                     DragScrollableGrid(
                         columns = layout.columns,
                         state = scrollState,
@@ -679,26 +696,38 @@ fun LibraryContent(
                                 }
                             }
                         }
-                        items(
-                            count = searchedAutoPlaylists.size,
-                            key = { "auto_${searchedAutoPlaylists[it].type}" },
-                            contentType = { "auto_playlist" },
-                            span = { GridItemSpan(if (isGridView) 1 else maxLineSpan) },
-                        ) { index ->
-                            val playlist = searchedAutoPlaylists[index]
-                            Box(Modifier.animateItem()) {
-                                itemContainer(
-                                    HiddenLibraryItem(
-                                        HiddenLibraryItemType.AUTO,
-                                        playlist.type,
-                                        playlist.title,
-                                        subtitle = playlist.subtitle,
-                                    ),
-                                    null,
-                                    isGridView,
-                                    { onAutoPlaylistClick(playlist.type) },
-                                ) {
-                                    AutoPlaylistItem(playlist, isGridView, sharedArtwork("auto_${playlist.type}"))
+                        if (searchQuery.isBlank() && searchedItems.isNotEmpty()) {
+                            item(key = "library_poster", contentType = "poster", span = { GridItemSpan(maxLineSpan) }) { LibraryPoster(searchedItems) }
+                        }
+                        if (searchedAutoPlaylists.isNotEmpty()) {
+                            item(key = "library_collections", contentType = "collections", span = { GridItemSpan(maxLineSpan) }) {
+                                BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                    val columns = if (maxWidth >= 1_000.dp) 4 else if (maxWidth >= 600.dp) 3 else 2
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        searchedAutoPlaylists.chunked(columns).forEach { line ->
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                line.forEach { playlist ->
+                                                    key(playlist.type) {
+                                                        Box(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(EncoreColors.Raised)) {
+                                                            itemContainer(
+                                                                HiddenLibraryItem(
+                                                                    HiddenLibraryItemType.AUTO,
+                                                                    playlist.type,
+                                                                    playlist.title,
+                                                                    subtitle = playlist.subtitle,
+                                                                ),
+                                                                null,
+                                                                // A narrow tile has no room for a menu button; a long press opens the menu.
+                                                                columns == 2,
+                                                                { onAutoPlaylistClick(playlist.type) },
+                                                            ) { CollectionTile(playlist) }
+                                                        }
+                                                    }
+                                                }
+                                                repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -821,6 +850,15 @@ fun LibraryContent(
                                     }
                                 }
                             }
+                            // A small library goes on with what was played lately, so the page is never half empty.
+                            if (isGridView && artistRows == null && (selectedFilter == null || selectedFilter == LibraryFilter.PLAYLISTS) && searchQuery.isBlank() && searchedItems.size < 12 && lately.isNotEmpty()) {
+                                item(key = "library_lately", contentType = "lately_heading", span = { GridItemSpan(maxLineSpan) }) {
+                                    Text("Played lately", Modifier.padding(top = 28.dp, bottom = 4.dp), style = MaterialTheme.typography.headlineMedium, color = EncoreColors.Ink)
+                                }
+                                items(lately.size, key = { "lately_${lately[it].id}" }, contentType = { "lately" }) { index ->
+                                    SongTile(lately[index], Modifier.padding(4.dp)) { onPlaySongs(lately.map { it.toSongItem() }, index) }
+                                }
+                            }
                         }
                     }
                 }
@@ -896,13 +934,13 @@ private fun LibraryHeader(
             }
         }
     val visibleFilter = selectedFilter.takeIf { it in filterOptions }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val chips: @Composable (Modifier) -> Unit = { place ->
         ChipShelf(
             options = filterOptions,
             selectedOption = visibleFilter,
             onSelectionChange = onFilterChange,
             label = { text.filterLabels.getValue(it) },
-            modifier = Modifier.padding(top = 1.dp),
+            modifier = place.padding(top = 1.dp),
             contentPadding = PaddingValues(horizontal = 2.dp),
             trailingContent = {
                 if (selectedFilter == LibraryFilter.ALBUMS) {
@@ -928,15 +966,17 @@ private fun LibraryHeader(
                 }
             },
         )
+    }
+    val controls: @Composable (Modifier, Alignment.Horizontal) -> Unit = { place, side ->
         Row(
             // LazyVerticalGrid supplies unbounded height, which can inflate expressive buttons under release optimizations.
-            Modifier.fillMaxWidth().height(SplitButtonDefaults.MediumContainerHeight),
+            place.height(SplitButtonDefaults.MediumContainerHeight),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, side),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SortSplitButton(
@@ -1036,6 +1076,19 @@ private fun LibraryHeader(
             }
         }
     }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth >= 1_180.dp) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                chips(Modifier.weight(1f))
+                controls(Modifier.width(440.dp), Alignment.End)
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                chips(Modifier)
+                controls(Modifier.fillMaxWidth(), Alignment.Start)
+            }
+        }
+    }
 }
 
 private fun LibrarySortType.isAvailableFor(filter: LibraryFilter?): Boolean =
@@ -1082,35 +1135,47 @@ private fun LibrarySortType.isAvailableFor(filter: LibraryFilter?): Boolean =
         }
     }
 
+/** What the shown part of the library holds, in front of its covers. Played songs fill the wall while the library is small. */
 @Composable
-private fun AutoPlaylistItem(
-    playlist: LibraryAutoPlaylist,
-    isGridView: Boolean,
-    artworkModifier: Modifier,
-) {
-    if (isGridView) {
-        Box(Modifier.fillMaxWidth()) {
-            GridCard(
-                cover = libraryCover(playlist.type).takeIf { Settings.shared.collectionCovers[playlist.type] == null },
-                title = playlist.title,
-                subtitle = playlist.subtitle,
-                thumbnail = Settings.shared.collectionCovers[playlist.type],
-                icon = playlist.icon,
-                artworkModifier = artworkModifier,
-            )
-            playlist.badge?.let { AutoPlaylistBadge(it, Modifier.align(Alignment.TopEnd).padding(8.dp)) }
+private fun LibraryPoster(items: List<YTItem>) {
+    val plays by EncoreStore.plays.collectAsStateWithLifecycle()
+    val covers =
+        remember(items, plays) {
+            (
+                items.asSequence().flatMap { item ->
+                    listOfNotNull(item.displayThumbnailUrl) + (item as? PlaylistItem)?.artworkThumbnails.orEmpty()
+                } + plays.asReversed().asSequence().mapNotNull { it.song.art }
+            ).filter { it.startsWith("http") }.distinct().take(18).toList()
         }
-    } else {
-        Box(Modifier.fillMaxWidth()) {
-            ListCard(
-                cover = libraryCover(playlist.type).takeIf { Settings.shared.collectionCovers[playlist.type] == null },
-                title = playlist.title,
-                subtitle = playlist.subtitle,
-                thumbnail = Settings.shared.collectionCovers[playlist.type],
-                icon = playlist.icon,
-                artworkModifier = artworkModifier,
-            )
-            playlist.badge?.let { AutoPlaylistBadge(it, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) }
+    val parts =
+        remember(items) {
+            listOf(
+                items.count { it is PlaylistItem } to "playlist",
+                items.count { it is AlbumItem } to "album",
+                items.count { it is ArtistItem } to "artist",
+                items.count { it is SongItem } to "song",
+                items.count { it is PodcastItem } to "podcast",
+            ).filter { it.first > 0 }.map { (number, name) -> count(number, name) }
+        }
+    if (parts.isEmpty()) return
+    val line =
+        if (parts.size > 1) {
+            "and ${parts.drop(1).joinToString(", ")}"
+        } else {
+            items.take(3).joinToString(", ") { it.title } + if (items.size > 3) " and ${items.size - 3} more" else ""
+        }
+    BoxWithConstraints(Modifier.padding(top = 8.dp)) { Poster(parts.first(), line, covers, maxWidth >= 600.dp) }
+}
+
+@Composable
+private fun CollectionTile(playlist: LibraryAutoPlaylist) {
+    val own = Settings.shared.collectionCovers[playlist.type]
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Artwork(own, playlist.icon, Modifier.size(56.dp), iconSize = 24.dp, cornerRadius = 6.dp, cover = libraryCover(playlist.type).takeIf { own == null })
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(playlist.title, style = MaterialTheme.typography.titleSmall, color = EncoreColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            playlist.badge?.let { AutoPlaylistBadge(it, Modifier) }
+                ?: Text(playlist.subtitle, style = MaterialTheme.typography.bodySmall, color = EncoreColors.Soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -1498,7 +1563,7 @@ internal fun dispatchLibraryItemClick(
     }
 }
 
-/** Fixed columns fill a compact-width grid; wider grids keep the same cell size and add columns instead. */
+/** Fixed columns fill a compact-width grid; wider grids keep one cell size, about 188 dp by default, and add columns instead. */
 private data class LibraryGridCells(
     private val columns: Int,
 ) : GridCells {
@@ -1510,7 +1575,7 @@ private data class LibraryGridCells(
             if (availableSize.toDp().widthBreakpoint == AdaptiveWidthBreakpoint.COMPACT) {
                 GridCells.Fixed(columns)
             } else {
-                GridCells.Adaptive((360f / columns).dp)
+                GridCells.Adaptive((564f / columns).dp)
             }
         return with(cells) { calculateCrossAxisCellSizes(availableSize, spacing) }
     }

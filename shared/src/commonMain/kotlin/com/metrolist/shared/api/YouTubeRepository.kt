@@ -40,6 +40,8 @@ import com.metrolist.shared.api.musicvideo.parseAllMusicVideoCounterparts
 import com.metrolist.shared.api.musicvideo.parseMusicVideoCounterpart
 import com.metrolist.shared.auth.YouTubeSessionState
 import com.metrolist.shared.auth.YouTubeSyncState
+import com.metrolist.shared.auth.SignInRenewal
+import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.auth.invalidateYouTubeSession
 import com.metrolist.shared.auth.invalidateYouTubeSessionIfCurrent
 import com.metrolist.shared.auth.isDelegationInstallationOf
@@ -497,6 +499,10 @@ class YouTubeRepository(
             }
         if (!invalidated) return
         lastAccountInfo = null
+        if (expectedSession != null && innerTube === GlobalYouTube.innerTube) {
+            SignInRenewal.refused(expectedSession) { YouTubeSessionState.notifyExpiredSession() }
+            return
+        }
         if (publishExpiredSessionNotice) {
             YtLogger.w(TAG, "YouTube session successfully invalidated; prompting user for re-login")
             YouTubeSessionState.notifyExpiredSession()

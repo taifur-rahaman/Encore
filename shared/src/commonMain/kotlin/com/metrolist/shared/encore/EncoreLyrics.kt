@@ -42,5 +42,10 @@ object EncoreLyrics {
     fun credit(
         provider: String,
         providedBy: String,
-    ): String = if (provider == PROVIDER) "$PROVIDER, so some words may be wrong" else providedBy
+    ): String =
+        when (provider) {
+            PROVIDER -> "$PROVIDER, so some words may be wrong"
+            EncoreWebLyrics.PROVIDER -> "Found online, as written by listeners"
+            else -> providedBy
+        }
 }

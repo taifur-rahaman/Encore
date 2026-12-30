@@ -37,6 +37,14 @@ object EncoreRemote {
 
     /** Said for a few seconds when the music could not be moved. */
     val notice = MutableStateFlow<String?>(null)
+
+    /** A move that worked, for as long as it takes to show it. */
+    data class Moved(
+        val name: String,
+        val here: Boolean,
+    )
+
+    val moved = MutableStateFlow<Moved?>(null)
     val nearby = MutableStateFlow<Nearby?>(null)
     private val dismissed = MutableStateFlow(Settings.shared.encorePairingDismissed)
     /** Newer Android versions ask before an app may see the home network. */
@@ -138,6 +146,11 @@ object EncoreRemote {
                     notice.value = "Couldn't move the music to $name"
                     delay(5_000)
                     notice.value = null
+                } else {
+                    moved.value = Moved(name, here)
+                    // Cleared here too, so a window that was closed does not show an old move later.
+                    delay(3_000)
+                    moved.value = null
                 }
             }
     }

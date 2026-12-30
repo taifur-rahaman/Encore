@@ -24,15 +24,8 @@ class YouTubeSubtitleLyricsProvider(
             getLyricsOrNull(videoId) ?: error("No transcript lyrics returned")
         }
 
-    internal suspend fun getLyricsOrNull(videoId: String): String? {
-        val captions = runCatchingCancellable { getCaptionTrackLyrics(videoId) }
-        captions.getOrNull()?.let { return it }
-        val transcript = runCatchingCancellable { getInnertubeTranscriptLyrics(videoId) }
-        transcript.getOrNull()?.let { return it }
-        captions.exceptionOrNull()?.let { throw it }
-        transcript.exceptionOrNull()?.let { throw it }
-        return null
-    }
+    /** Only captions a person wrote. YouTube's own speech recognition mishears songs, and often the language too. */
+    internal suspend fun getLyricsOrNull(videoId: String): String? = getCaptionTrackLyrics(videoId)
 
     suspend fun getAllTranscriptCueTracks(videoId: String): List<List<YouTubeTranscriptCue>> {
         val tracks = mutableListOf<List<YouTubeTranscriptCue>>()
@@ -194,12 +187,6 @@ class YouTubeSubtitleLyricsProvider(
         const val MAX_TEXT_CHARS_PER_TRACK = 1024 * 1024
     }
 
-    private suspend fun getInnertubeTranscriptLyrics(videoId: String): String? =
-        runCatchingCancellable {
-            val cues = youtubeLyricsApi.transcript(videoId)
-            buildMlxFromCues(videoId, cues)
-        }.getOrThrow()
-
     private suspend fun getCaptionTrackLyrics(videoId: String): String? =
         runCatchingCancellable {
             val playerResponse = youtubeLyricsApi.player(videoId)
@@ -229,18 +216,7 @@ class YouTubeSubtitleLyricsProvider(
                         track.jsonObject["kind"]?.jsonPrimitive?.contentOrNull != "asr"
                 } ?: captionTracks.firstOrNull { track ->
                     track.jsonObject["kind"]?.jsonPrimitive?.contentOrNull != "asr"
-                } ?: captionTracks.firstOrNull { track ->
-                    track.jsonObject["languageCode"]
-                        ?.jsonPrimitive
-                        ?.contentOrNull
-                        ?.equals(preferredLang, ignoreCase = true) == true
-                } ?: captionTracks.firstOrNull { track ->
-                    track.jsonObject["languageCode"]
-                        ?.jsonPrimitive
-                        ?.contentOrNull
-                        ?.substringBefore('-')
-                        ?.equals(primaryLang, ignoreCase = true) == true
-                } ?: captionTracks.firstOrNull()
+                }
 
             val baseUrl =
                 track

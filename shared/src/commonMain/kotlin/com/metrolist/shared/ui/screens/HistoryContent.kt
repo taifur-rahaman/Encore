@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
@@ -35,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,9 +55,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,7 +96,6 @@ import com.metrolist.shared.generated.resources.required
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.generated.resources.save
 import com.metrolist.shared.generated.resources.search_history
-import com.metrolist.shared.generated.resources.sort_options
 import com.metrolist.shared.generated.resources.this_week
 import com.metrolist.shared.generated.resources.title
 import com.metrolist.shared.generated.resources.today
@@ -103,36 +106,46 @@ import com.metrolist.shared.model.HistorySortMode
 import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.model.groupHistory
 import com.metrolist.shared.model.historyEntryTimeText
+import com.metrolist.shared.model.toSongItem
 import com.metrolist.shared.model.toggleDisplayedHistorySelection
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
-import com.metrolist.shared.ui.components.HistoryEntryGroupPosition
-import com.metrolist.shared.ui.components.HistoryEntryRow
-import com.metrolist.shared.ui.components.HistoryFilterBar
-import com.metrolist.shared.ui.components.HistoryFilterBarText
+import com.metrolist.shared.ui.components.HistoryEntryMenu
+import com.metrolist.shared.ui.components.InlineSearchField
 import com.metrolist.shared.ui.components.LocalVisualWorkActive
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
+import com.metrolist.shared.ui.components.SortSplitButton
 import com.metrolist.shared.ui.components.isAiLabeled
 import com.metrolist.shared.ui.encore.ArtistHeading
 import com.metrolist.shared.ui.encore.CategoryRow
+import com.metrolist.shared.ui.encore.DayHeading
 import com.metrolist.shared.ui.encore.HistoryCategory
+import com.metrolist.shared.ui.encore.HistoryTile
+import com.metrolist.shared.ui.encore.Poster
 import com.metrolist.shared.ui.encore.ReleaseHeading
+import com.metrolist.shared.ui.encore.SongPlays
+import com.metrolist.shared.ui.encore.count
+import com.metrolist.shared.ui.encore.duration
 import com.metrolist.shared.ui.encore.historyRows
+import com.metrolist.shared.ui.encore.repeats
+import com.metrolist.shared.ui.icons.EncoreGlyphs
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.MediaMenuSheet
 import com.metrolist.shared.ui.menu.historySelectionMenuModel
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
+import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.widthBreakpoint
+import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.selection.SelectionTopBar
 import com.metrolist.shared.ui.theme.MdSpacing
 import com.metrolist.shared.ui.tv.tvFocusHighlight
-import com.metrolist.shared.ui.utils.DragScrollableColumn
+import com.metrolist.shared.ui.utils.DragScrollableGrid
 import com.metrolist.shared.ui.utils.desktopArrowScroll
 import com.metrolist.shared.utils.isPullToRefreshSupported
 import kotlin.time.Duration.Companion.milliseconds
@@ -310,7 +323,7 @@ fun HistoryContent(
                     ),
                 scrollBehavior = scrollBehavior,
             )
-        } else {
+        } else if (showFullScreenState) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { headerActions() }
         }
         if (error != null && !showFullScreenState) {
@@ -319,42 +332,42 @@ fun HistoryContent(
                 TextButton(onClick = onRefresh, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.retry)) }
             }
         }
-        val historyRow: @Composable (HistoryEntryUi, Set<String>, HistoryEntryGroupPosition, String?) -> Unit =
-            { entry, ids, groupPosition, timeText ->
-                // A song listed once stands for all its plays.
-                val toggle = {
-                    val chosen = ids.all(selectedIds::contains)
-                    ids.filter { (it in selectedIds) == chosen }.forEach(onToggleSelection)
-                }
-                HistoryEntryRow(
-                    title = entry.title,
-                    artists = entry.artists,
-                    album = entry.album,
-                    thumbnailUrl = entry.thumbnailUrl,
-                    relativeTimeText = timeText,
-                    isSelected = ids.all(selectedIds::contains),
-                    isSelectMode = isSelectMode,
-                    groupPosition = groupPosition,
-                    onPlay = { onPlay(entry) },
-                    onSongMenu = onSongMenu?.let { { it(entry) } },
-                    onToggleSelection = toggle,
-                    onLongClick = {
-                        if (!isSelectMode) {
-                            isSelectMode = true
-                            if (!ids.all(selectedIds::contains)) toggle()
-                        }
-                    },
+        val controller = LocalPlaybackController.current
+        val historyTile: @Composable (SongPlays, String?) -> Unit = { plays, caption ->
+            val entry = plays.latest
+            val ids = plays.ids
+            // A song shown once stands for all its plays.
+            val toggle = {
+                val chosen = ids.all(selectedIds::contains)
+                ids.filter { (it in selectedIds) == chosen }.forEach(onToggleSelection)
+            }
+            HistoryTile(
+                entry = entry,
+                times = if (categoryRows == null) ids.size else 1,
+                caption = caption,
+                selected = ids.all(selectedIds::contains),
+                selecting = isSelectMode,
+                aiLabeled = isAiLabeled(entry.songId),
+                onClick = { if (isSelectMode) toggle() else onPlay(entry) },
+                onLongClick = {
+                    if (!isSelectMode) {
+                        isSelectMode = true
+                        if (!ids.all(selectedIds::contains)) toggle()
+                    }
+                },
+                onSongMenu = onSongMenu?.let { { it(entry) } },
+            ) {
+                HistoryEntryMenu(
                     onEdit = { editingEntry = entry },
+                    onSongMenu = onSongMenu?.let { { it(entry) } },
                     onDelete = {
                         deletingEntry = entry
                         deletingIds = ids
                     },
-                    showInlineMenu = showInlineEntryMenu,
-                    editText = stringResource(Res.string.edit),
-                    deleteText = stringResource(Res.string.delete),
-                    isAiLabeled = isAiLabeled(entry.songId),
+                    inline = showInlineEntryMenu,
                 )
             }
+        }
         val historyBodyContent = @Composable {
             when {
                 error != null && showFullScreenState -> {
@@ -381,56 +394,98 @@ fun HistoryContent(
                 else -> {
                     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         val isWide = maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.MEDIUM
-                        val listState = rememberLazyListState()
-                        val listModifier = if (isWide) Modifier.widthIn(max = 840.dp) else Modifier.fillMaxWidth()
-                        DragScrollableColumn(
+                        val listState = rememberLazyGridState()
+                        var searchOpen by rememberSaveable { mutableStateOf(false) }
+                        val listModifier = if (isWide) Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth() else Modifier.fillMaxWidth()
+                        // One line holds the categories, the search and the sorting where there is room for all three.
+                        val oneLine = maxWidth >= 1_180.dp
+                        DragScrollableGrid(
+                            columns = if (isWide) GridCells.Adaptive(176.dp) else GridCells.Fixed(2),
                             state = listState,
+                            horizontalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (isWide) 20.dp else 16.dp),
                             modifier = listModifier.desktopArrowScroll(listState),
                             contentPadding =
                                 PaddingValues(
-                                    start = if (isWide) 0.dp else MdSpacing.sm,
+                                    start = if (isWide) 24.dp else MdSpacing.sm,
                                     top = MdSpacing.xs,
-                                    end = if (isWide) 0.dp else MdSpacing.sm,
+                                    end = if (isWide) 24.dp else MdSpacing.sm,
                                     bottom = contentPadding.calculateBottomPadding() + MdSpacing.sm,
                                 ),
                         ) {
-                            item(key = "history_controls") {
-                                ChipShelf(
-                                    options = HistoryCategory.entries,
-                                    selectedOption = category,
-                                    onSelectionChange = {
-                                        category = it
-                                        isSelectMode = false
-                                        onSelectAll(emptySet())
-                                    },
-                                    label = { it.label },
-                                    modifier = Modifier.padding(bottom = MdSpacing.xs),
-                                    contentPadding = PaddingValues(horizontal = 2.dp),
-                                )
-                                HistoryFilterBar(
-                                    text =
-                                        HistoryFilterBarText(
-                                            searchLabel = stringResource(Res.string.search_history),
-                                            sortLabels =
-                                                HistorySortMode.entries.associateWith {
-                                                    stringResource(
-                                                        when (it) {
-                                                            HistorySortMode.DATE_LISTENED -> Res.string.history_sort_date_listened
-                                                            HistorySortMode.TITLE -> Res.string.title
-                                                            HistorySortMode.ARTIST -> Res.string.artist
-                                                            HistorySortMode.PLAY_TIME -> Res.string.history_sort_listening_time
-                                                        },
-                                                    )
+                            item(key = "history_controls", span = { GridItemSpan(maxLineSpan) }) {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    val sortLabels =
+                                        HistorySortMode.entries.associateWith {
+                                            stringResource(
+                                                when (it) {
+                                                    HistorySortMode.DATE_LISTENED -> Res.string.history_sort_date_listened
+                                                    HistorySortMode.TITLE -> Res.string.title
+                                                    HistorySortMode.ARTIST -> Res.string.artist
+                                                    HistorySortMode.PLAY_TIME -> Res.string.history_sort_listening_time
                                                 },
-                                            sortOptions = stringResource(Res.string.sort_options),
-                                        ),
-                                    query = query,
-                                    onQueryChange = onQueryChange,
-                                    sort = sortMode,
-                                    sortDirection = sortDirection,
-                                    onSortDirectionChange = onSortDirectionChange,
-                                    onSortChange = onSortChange,
-                                )
+                                            )
+                                        }
+                                    val categories: @Composable (Modifier) -> Unit = {
+                                        ChipShelf(
+                                            options = HistoryCategory.entries,
+                                            selectedOption = category,
+                                            onSelectionChange = { chosen ->
+                                                category = chosen
+                                                isSelectMode = false
+                                                onSelectAll(emptySet())
+                                            },
+                                            label = { it.label },
+                                            modifier = it,
+                                            contentPadding = PaddingValues(horizontal = 2.dp),
+                                        )
+                                    }
+                                    val search: @Composable (Modifier) -> Unit = {
+                                        InlineSearchField(query, onQueryChange, stringResource(Res.string.search_history), it)
+                                    }
+                                    val sorting: @Composable () -> Unit = {
+                                        SortSplitButton(
+                                            options = HistorySortMode.entries,
+                                            selectedOption = sortMode,
+                                            optionLabel = { sortLabels.getValue(it) },
+                                            onOptionSelected = onSortChange,
+                                            direction = sortDirection,
+                                            onDirectionChange = onSortDirectionChange,
+                                            trailingContainerHeight = SplitButtonDefaults.SmallContainerHeight,
+                                        )
+                                        if (onNavigateBack == null) headerActions()
+                                    }
+                                    if (oneLine) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            categories(Modifier.weight(1f))
+                                            search(Modifier.width(260.dp))
+                                            sorting()
+                                        }
+                                    } else {
+                                        categories(Modifier)
+                                        val searching = searchOpen || query.isNotEmpty()
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            sorting()
+                                            IconButton(
+                                                onClick = {
+                                                    searchOpen = !searching
+                                                    if (searching) onQueryChange("")
+                                                },
+                                                shapes = IconButtonDefaults.shapes(),
+                                            ) {
+                                                Icon(
+                                                    if (searching) EncoreGlyphs.Close else EncoreGlyphs.Search,
+                                                    if (searching) "Close search" else stringResource(Res.string.search_history),
+                                                )
+                                            }
+                                        }
+                                        if (searching) {
+                                            val cursor = remember { FocusRequester() }
+                                            search(Modifier.fillMaxWidth().focusRequester(cursor))
+                                            LaunchedEffect(searchOpen) { if (searchOpen) cursor.requestFocus() }
+                                        }
+                                    }
+                                }
                                 if (isLoading && entries.isEmpty()) {
                                     Box(Modifier.fillMaxWidth().padding(MdSpacing.sm), contentAlignment = Alignment.Center) {
                                         ContainedLoadingIndicator()
@@ -448,58 +503,48 @@ fun HistoryContent(
                                 }
                             }
                             categoryRows?.forEach { row ->
-                                item(key = row.key, contentType = row::class) {
+                                item(key = row.key, contentType = row::class, span = { GridItemSpan(if (row is CategoryRow.Entry) 1 else maxLineSpan) }) {
                                     when (row) {
                                         is CategoryRow.Artist -> ArtistHeading(row)
 
                                         is CategoryRow.Heading -> ReleaseHeading(row.title)
 
-                                        is CategoryRow.Entry -> {
-                                            val entry = row.item.latest
-                                            val plays = row.item.ids.size
-                                            historyRow(
-                                                entry,
-                                                row.item.ids,
-                                                when {
-                                                    row.first && row.last -> HistoryEntryGroupPosition.SINGLE
-                                                    row.first -> HistoryEntryGroupPosition.FIRST
-                                                    row.last -> HistoryEntryGroupPosition.LAST
-                                                    else -> HistoryEntryGroupPosition.MIDDLE
-                                                },
-                                                if (plays == 1) "1 play" else "$plays plays",
-                                            )
-                                        }
+                                        is CategoryRow.Entry -> historyTile(row.item, count(row.item.ids.size, "play"))
                                     }
                                 }
                             }
-                            grouped.takeIf { categoryRows == null }?.forEach { (header, sectionEntries) ->
-                                if (header.isNotEmpty()) {
-                                    item(key = "header_$header", contentType = "header") {
-                                        Text(
-                                            header,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.padding(top = MdSpacing.sm, bottom = MdSpacing.xxs),
-                                        )
+                            grouped.takeIf { categoryRows == null }?.entries?.forEachIndexed { index, (header, sectionEntries) ->
+                                val byDate = header.isNotEmpty()
+                                // More of the last day may still be on its way, so only a finished day is counted.
+                                val whole = onLoadMore == null || index < grouped.size - 1
+                                val line =
+                                    if (whole) {
+                                        listOfNotNull(
+                                            count(sectionEntries.size, "play"),
+                                            sectionEntries.sumOf { it.playTimeMs ?: 0 }.takeIf { it >= 60_000 }?.let(::duration),
+                                        ).joinToString(", ")
+                                    } else {
+                                        null
+                                    }
+                                val playDay = {
+                                    controller.playQueue(sectionEntries.distinctBy(HistoryEntryUi::songId).map { it.toSongItem() }, queueTitle = header)
+                                }
+                                if (byDate) {
+                                    item(key = "header_$header", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
+                                        if (index == 0 && query.isBlank()) {
+                                            // On a quiet day the covers of the days before fill the wall.
+                                            val covers = remember(grouped) { grouped.values.asSequence().flatten().mapNotNull(HistoryEntryUi::thumbnailUrl).distinct().take(18).toList() }
+                                            Poster(header, line, covers, isWide, onPlay = playDay)
+                                        } else {
+                                            DayHeading(header, line, playDay)
+                                        }
                                     }
                                 }
-                                itemsIndexed(
-                                    sectionEntries,
-                                    key = { _, entry -> entry.id },
-                                    contentType = { _, _ -> "history_entry" },
-                                ) { index, entry ->
-                                    val groupPosition =
-                                        when {
-                                            sectionEntries.size == 1 -> HistoryEntryGroupPosition.SINGLE
-                                            index == 0 -> HistoryEntryGroupPosition.FIRST
-                                            index == sectionEntries.lastIndex -> HistoryEntryGroupPosition.LAST
-                                            else -> HistoryEntryGroupPosition.MIDDLE
-                                        }
-                                    historyRow(
-                                        entry,
-                                        setOf(entry.id),
-                                        groupPosition,
+                                val tiles = if (byDate) repeats(sectionEntries) else sectionEntries.map { SongPlays(it, setOf(it.id)) }
+                                items(tiles, key = { it.latest.id }, contentType = { "history_entry" }) { plays ->
+                                    val entry = plays.latest
+                                    historyTile(
+                                        plays,
                                         listOfNotNull(
                                             historyEntryTimeText(
                                                 entry = entry,
@@ -512,7 +557,7 @@ fun HistoryContent(
                                 }
                             }
                             if (onLoadMore != null) {
-                                item(key = "history_load_more", contentType = "load_more") {
+                                item(key = "history_load_more", contentType = "load_more", span = { GridItemSpan(maxLineSpan) }) {
                                     LaunchedEffect(displayedEntries.size) { onLoadMore() }
                                     Box(Modifier.fillMaxWidth().padding(MdSpacing.sm), contentAlignment = Alignment.Center) {
                                         ContainedLoadingIndicator()

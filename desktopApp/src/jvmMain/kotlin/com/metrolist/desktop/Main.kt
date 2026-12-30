@@ -14,6 +14,11 @@
 
 package com.metrolist.desktop
 
+import com.metrolist.desktop.auth.renewWindowsSignIn
+import com.metrolist.shared.auth.SignInRenewal
+import com.metrolist.desktop.utils.saveImage
+import com.metrolist.shared.ui.encore.EncoreShare
+import com.metrolist.shared.ui.encore.MoveGlide
 import androidx.compose.runtime.LaunchedEffect
 import com.metrolist.desktop.encore.DesktopUpdate
 import com.metrolist.shared.encore.EncoreStore
@@ -334,6 +339,8 @@ fun DesktopWindowScope.App(
     val downloadStates = LibraryState.downloadStates
     val downloadedSongIds = remember(downloadStates) { downloadStates.filterValues { it == DownloadState.DOWNLOADED }.keys }
     LaunchedEffect(Unit) {
+        EncoreShare.label = "Save picture"
+        EncoreShare.picture = { saveImage(it, "Save your week", "encore-week.png") }
         EncoreStore.openArtist = { ArtistState.fetchArtistData(it) }
         EncoreStore.openAlbum = { PlaylistAlbumState.fetchAlbumData(it) }
     }
@@ -713,6 +720,7 @@ private fun DesktopWindowScope.AppContent(
             PopupVisibility(visible = UiState.showSettings, onFullyVisible = { settingsFullyVisible = it }) {
                 SettingsOverlay(colorScheme)
             }
+            MoveGlide()
             YouTubeSyncSnackbar(AppState.snackbarHostState)
             val snackbarScheme = rememberUpdatedState(colorScheme)
             PlaylistSaveFeedback(AppState.snackbarHostState)
@@ -1325,6 +1333,13 @@ private fun runDesktopApp(args: Array<String>) {
         }
         fetchAnonymousVisitorData()
 
+        if (OsUtil.isWindows) SignInRenewal.page = ::renewWindowsSignIn
+        SignInRenewal.renewed = {
+            withContext(Dispatchers.Main) {
+                AuthState.fetchAccountInfo()
+                PlayerState.refreshHistory()
+            }
+        }
         AuthState.loadSession()
         PlayerState.onDependenciesReady()
         if (!settings.credentialsPending || (!isLinux && !OsUtil.isMac)) {

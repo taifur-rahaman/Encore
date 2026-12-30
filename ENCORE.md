@@ -31,6 +31,14 @@ One JSON line per play, one file per device per month: `plays-<device>-<year>-<m
 - Likes and playlists are not in the folder: each app syncs them with the signed-in YouTube account.
 - YouTube history gives a day and nothing else. It is counted separately and never mixed into hours, minutes or skips.
 
+## Lyrics found online
+
+`EncoreWebLyrics` runs when no lyrics source has a song: LRCLIB again with cleaned names and loose spelling, then the descriptions of other YouTube uploads. YouTube's automatic captions are never used, also not ones saved earlier. When only the words are found, the PC's listening supplies the times.
+
+## Staying signed in
+
+YouTube stops accepting copied cookies after a while. `SignInRenewal` then fetches fresh ones from the kept browser session (PC: `metrolist/sign-in` in the state folder, through the helper's `--renew`; phone: a hidden WebView). The stored sign-in is only replaced by the same account's, and only the outcome is logged. A sign-in made before build 3 left no session on the PC, so it needs one fresh sign-in.
+
 ## Lyrics written by the PC
 
 `lyrics-writer/` is a Python program that listens to a Bangla song and writes timed lyrics; its README has the method, accuracy and install. `desktop/encore/LyricsWriter.kt` runs it for songs played lately on any device when `LyricsRepository` finds nothing. The result lives in `EncoreLyrics`, outside the lyrics table, so a source that gets the song later wins. What was tried is in `plays/lyrics/outcomes.json`, the last run in `last-run.log`. It waits while the graphics card is busy and only runs while Encore is open.
@@ -59,6 +67,13 @@ Raise `encoreBuild` in `gradle.properties` by one, build both apps, then run `to
 - The PC swaps folders through `swap.ps1` after it closes, keeps the old version as `Encore.old` and goes back to it if the new one cannot start.
 - Never put the PC version in `Share`: it would sync to the phone.
 
+## Publishing a release on GitHub
+
+- The Windows installer is made with Inno Setup from the built `Encore` folder: `ISCC /DAppDir=<folder> /DOutDir=<folder> /DEncVer=1.0.0 /DIcon=<logo.ico> /DLicense=<LICENSE> tools/encore.iss`. `/DTest /DFast` makes a separate "Encore Test" for trying it. It installs for the current user, into the folder that Update now swaps, so its uninstaller lives beside that folder.
+- A release holds `Encore-Setup.exe`, `Encore.apk` and `SHA256SUMS`. The README's download buttons point at those names in the latest release.
+- Commit the exact source first: GPL-3.0 needs it beside the binaries. Search both binaries for private keys and names before uploading.
+- Screenshots in `assets/encore` use made-up plays, never a real listening history.
+
 ## The look (from 2026-12-29)
 
 The listener asked for simple and elegant, like [Prism](https://github.com/Yigder/Prism) (GPL-3.0), so the look follows it.
@@ -67,5 +82,5 @@ The line icons (`EncoreGlyphs.kt`) and the split-light colours are Prism's. The 
 - `EncoreControls.kt` holds the shared pieces: Play disc, transport row, glass capsule, split-light line.
 - `encoreTypography` is thin at large sizes and never under 400 below 21 sp.
 - Colour comes from the cover behind the player and from the split light. Everything else stays neutral.
-- Nothing moves by itself while music plays.
+- Only the Living Player background moves by itself, slowly. It stops when paused or minimised.
 - `encoreNeutral` in `CommonTheme.kt` holds the fixed greys. Give any new container colour there a dark value, or it turns pale.

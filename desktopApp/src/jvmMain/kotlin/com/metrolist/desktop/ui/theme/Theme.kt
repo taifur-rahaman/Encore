@@ -85,9 +85,10 @@ fun AppTypography(): Typography {
 fun MetrolistTheme(
     seedColor: Color = UiState.seedColor,
     pureBlack: Boolean = Settings.shared.isPureBlackTheme(),
+    darkTheme: Boolean? = null,
     content: @Composable () -> Unit,
 ) {
-    val isDark = Settings.shared.getCurrentThemeIsDark()
+    val isDark = darkTheme ?: Settings.shared.getCurrentThemeIsDark()
     val matugen = MatugenColors.palette
 
     SharedMetrolistTheme(

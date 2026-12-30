@@ -22,8 +22,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
-/** Widest a pane's content grows before it centers, so lines and grids stay readable on large and extra-large windows. */
-val ContentMaxWidth = 1400.dp
+/** Widest a pane's content grows before it centers. Encore fills a full-size window and only centers on ultra-wide screens. */
+val ContentMaxWidth = 2400.dp
 
 object AdaptivePaneDefaults {
     /** The M3 fixed pane width for list and supporting panes. */

@@ -98,7 +98,9 @@ import com.metrolist.shared.ui.hasAuthCookie
 import com.metrolist.shared.ui.sanitizeDataSyncId
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.OsUtil
+import com.metrolist.desktop.auth.windowsLoginHelper
 import com.metrolist.shared.utils.clearWebCookies
+import com.metrolist.shared.utils.signInProfile
 import com.metrolist.shared.youtube.logging.YtLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -511,17 +513,7 @@ private fun WindowsHelperContent(
                 isRunning = true
                 status = WindowsLoginStatus.Launching
 
-                val helperExeName = "metro-wv2-helper.exe"
-                val resourcesDir = System.getProperty("compose.application.resources.dir")
-                val helperExe =
-                    if (resourcesDir != null) {
-                        val dir = File(resourcesDir)
-                        File(dir, "windows/$helperExeName").takeIf { it.exists() }
-                            ?: File(dir, helperExeName)
-                    } else {
-                        File("desktopApp/src/desktopMain/resources/windows/$helperExeName").takeIf { it.exists() }
-                            ?: File("src/desktopMain/resources/windows/$helperExeName")
-                    }
+                val helperExe = windowsLoginHelper()
 
                 if (!helperExe.exists()) {
                     status = WindowsLoginStatus.HelperNotFound
@@ -532,6 +524,7 @@ private fun WindowsHelperContent(
                 val command =
                     buildList {
                         add(helperExe.absolutePath)
+                        addAll(listOf("--profile", signInProfile().absolutePath))
                         if (loginUrl != null) addAll(listOf("--login-url", loginUrl))
                     }
                 val content = readWindowsLoginHelperOutput(ProcessBuilder(command))

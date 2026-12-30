@@ -1148,6 +1148,8 @@ fun PlayerScreen(
     }.collectAsState(viewModel.uiState.value.adjacentArtworkUrls())
     val trackPresentation = rememberPlayerTrackPresentation(currentSongs, artworkRequestSize, artworkPrefetchUrls, isScreenVisible)
     val currentSong = trackPresentation.song
+    val coverFlight = LocalPlayerArtworkHandoff.current?.flight
+    SideEffect { coverFlight?.image = trackPresentation.artwork.bitmap }
     val currentArtworkUrl = uiState.currentSong?.displayThumbnail
     val replacementArtworkReady =
         uiState.currentSong?.id == uiState.queueItems.getOrNull(uiState.currentQueueIndex)?.id &&
@@ -2829,7 +2831,10 @@ fun PlayerScreen(
                                                         )
                                                     ) {
                                                         with(sharedTransitionScope) {
-                                                          Box(Modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
+                                                          Box(
+                                                              Modifier.aspectRatio(1f).then(if (uiState.isLyricsVisible) Modifier else Modifier.coverSpot(inFullPlayer = true)),
+                                                              contentAlignment = Alignment.Center,
+                                                          ) {
                                                             Box(
                                                                 modifier =
                                                                     Modifier

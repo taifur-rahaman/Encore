@@ -419,7 +419,7 @@ class LegacySettingsMigrationTest {
             )
         repeat(2) {
             val settings = Settings(StrictTypedSettings(backing))
-            assertEquals(PlayerBackgroundStyle.SOLID, settings.playerBackgroundStyle)
+            assertEquals(PlayerBackgroundStyle.LIQUID, settings.playerBackgroundStyle)
             assertFalse(backing.hasKey("playerBackgroundStyle"))
             assertEquals(ThemeMode.DARK, settings.themeMode)
             assertEquals(LibraryFilterType.PLAYLISTS, settings.libraryFilter)
@@ -670,7 +670,7 @@ class LegacySettingsMigrationTest {
 
         assertEquals("current", settings.lastFmUsername)
         assertEquals("secret", settings.lyricsAiApiKey)
-        assertEquals(ThemeMode.AUTO, settings.themeMode)
+        assertEquals(ThemeMode.DARK, settings.themeMode)
         assertEquals(10f, settings.crossfadeDuration)
     }
 

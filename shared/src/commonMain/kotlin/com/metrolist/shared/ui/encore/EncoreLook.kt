@@ -134,9 +134,13 @@ fun encoreTypography(base: Typography): Typography {
 
 /** House lights down: keeps white text readable over a white cover. */
 @Composable
-fun EncoreDimmer(modifier: Modifier = Modifier) {
+fun EncoreDimmer(
+    modifier: Modifier = Modifier,
+    top: Float = 0.42f,
+    bottom: Float = 0.62f,
+) {
     Canvas(modifier.fillMaxSize()) {
-        drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.42f), Color.Black.copy(alpha = 0.62f))))
+        drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = top), Color.Black.copy(alpha = bottom))))
     }
 }
 

@@ -1,5 +1,6 @@
 package com.metrolist.shared.youtube.di
 
+import com.metrolist.shared.encore.EncoreWebLyrics
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.cipher.RemotePlayerConfigStore
 import com.metrolist.innertubex.cipher.YouTubeCipherService
@@ -110,6 +111,7 @@ val sharedModule =
                 aiModelCatalog = get(),
                 databaseDao = getOrNull(),
                 youtubeLyricsApi = get(),
+                webLyrics = EncoreWebLyrics(get()),
             )
         }
     }

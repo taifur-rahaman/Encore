@@ -1,5 +1,16 @@
 package com.metrolist.shared.encore
 
+import com.metrolist.shared.ui.screens.libraryContentText
+import com.metrolist.shared.ui.screens.LibraryContent
+import com.metrolist.shared.ui.screens.LibraryAutoPlaylist
+import com.metrolist.shared.ui.screens.HistoryContent
+import com.metrolist.shared.ui.components.LibraryItemContainer
+import com.metrolist.shared.model.SortDirection
+import com.metrolist.shared.model.PlaylistItem
+import com.metrolist.shared.model.HistorySortMode
+import com.metrolist.shared.model.HistoryEntryUi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import com.metrolist.shared.ui.icons.EncoreGlyphs
 import com.metrolist.shared.ui.encore.TransportModes
 import com.metrolist.shared.ui.encore.TransportRow
@@ -31,6 +42,9 @@ import androidx.compose.ui.use
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.ui.encore.EncoreColors
 import com.metrolist.shared.ui.encore.EncoreHomeActions
+import com.metrolist.shared.ui.encore.WeekStory
+import com.metrolist.shared.ui.encore.WeekOnHome
+import com.metrolist.shared.ui.encore.MoodBox
 import com.metrolist.shared.ui.encore.encoreHome
 import com.metrolist.shared.ui.encore.rememberEncoreHome
 import com.metrolist.shared.model.AlbumItem
@@ -182,6 +196,54 @@ class EncoreScreensTest {
             draw("${playlist.type}-pc", 1200, 700, 1f) { EncorePlaylistScreen(playlist, {}) }
             draw("${playlist.type}-phone", 824, 1700, 2f) { EncorePlaylistScreen(playlist, {}) }
         }
+    }
+
+    @Test fun weekStoryAndMoodBox() {
+        load()
+        val plays = EncoreStore.plays.value
+        val last = plays.maxOfOrNull { it.day } ?: 0
+        val week = EncoreWeek.of(plays, last - 6, last)
+        if (week != null) {
+            repeat(7) { page -> draw("week-$page", 540, 1000, 1.5f) { WeekStory(week, {}, page) } }
+            draw("week-pc", 1200, 800, 1f) { WeekStory(week, {}, 1) }
+            draw("week-home", 824, 700, 2f) { WeekOnHome(week) }
+        }
+        draw("mood", 824, 300, 2f) { MoodBox() }
+    }
+
+    @Test fun historyAndLibrary() {
+        load()
+        val plays = EncoreStore.plays.value.sortedByDescending { it.start }
+        val entries =
+            plays.mapIndexed { index, it ->
+                HistoryEntryUi("$index", it.song.id, it.song.title, it.song.artists.joinToString { a -> a.name }, it.song.album, it.song.art, it.start, null, it.playedMs, device = if (index % 3 == 0) "Phone" else "PC")
+            }
+        val history: @Composable (Boolean) -> Unit = { phone ->
+            HistoryContent(
+                entries, entries, "", HistorySortMode.DATE_LISTENED, SortDirection.DESCENDING, {}, emptySet(), false, false, null, true,
+                {}, {}, {}, {}, {}, {}, { _, _, _, _ -> }, { _, _ -> }, { _, _ -> }, { "December 2026" },
+                onNavigateBack = if (phone) ({}) else null,
+                onSongMenu = {},
+            )
+        }
+        draw("history-pc", 1690, 1000, 1f) { history(false) }
+        draw("history-phone", 824, 1800, 2f) { history(true) }
+        val songs = plays.map { it.song }.distinctBy { it.id }.filter { it.art != null }
+        val saved = listOf("Podcast", "Soul Food", "Study Music", "Your Listening History").mapIndexed { index, name -> PlaylistItem("PL$index", name, songs.getOrNull(index)?.art, "You", "${index * 41 + 1}") }
+        val collections =
+            listOf("Never skipped" to EncorePlaylist.NEVER_SKIPPED.type, "Gone quiet" to EncorePlaylist.GONE_QUIET.type, "After midnight" to EncorePlaylist.AFTER_MIDNIGHT.type, "Liked" to "auto_playlist_icon_liked", "Downloaded" to "auto_playlist_icon_downloaded")
+                .map { (name, type) -> LibraryAutoPlaylist(type, name, "Songs you always let play", EncoreGlyphs.Star) }
+        val library: @Composable (Boolean) -> Unit = { phone ->
+            LibraryContent(
+                text = libraryContentText(), items = saved, autoPlaylists = collections, hiddenItemKeys = emptySet(), isLoading = false, isGridView = true,
+                selectedFilter = null, manualOrder = "", topPadding = 8.dp, useGridItemSize = phone, onFilterChange = {}, onGridViewChange = {}, onManualOrderChange = {},
+                onItemClick = {}, onPlaySongs = { _, _ -> }, currentSongId = null, isPlaying = false, onAutoPlaylistClick = {}, searchQuery = "", isSearchOpen = false,
+                onSearchQueryChange = {}, onSearchToggle = {}, contentMatchedSongs = emptyList(), contentSearchHasMore = false, onLoadMoreContentMatches = {}, scrollState = rememberLazyGridState(),
+                itemContainer = { _, _, grid, click, content -> LibraryItemContainer(grid, {}, Modifier.clickable(onClick = click), content) },
+            )
+        }
+        draw("library-pc", 1690, 1000, 1f) { library(false) }
+        draw("library-phone", 824, 1800, 2f) { library(true) }
     }
 
     @Test fun homeSongAndRing() {

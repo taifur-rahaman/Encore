@@ -7,6 +7,9 @@
 
 package com.metrolist.desktop.ui.components
 
+import androidx.compose.ui.unit.Dp
+import com.metrolist.shared.ui.encore.EncoreDimmer
+import com.metrolist.shared.ui.encore.TransportRow
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -226,7 +229,7 @@ fun MiniplayerWindow() {
         val correctHyprlandFrame =
             frame != null && OsUtil.isLinux && WaylandScale.isWayland() &&
                 !Settings.shared.disableWaylandScaleFix && WaylandScale.isHyprland()
-        MetrolistTheme {
+        MetrolistTheme(darkTheme = true) {
             DesktopDensityProvider(useWindowOriginForScale = correctHyprlandFrame) {
                 val scale = LocalDensity.current.density
                 val awtTransform = if (correctHyprlandFrame) frame?.graphicsConfiguration?.defaultTransform else null
@@ -378,7 +381,7 @@ private fun StandardMiniplayer(
             val showLyrics = Settings.shared.showLyricsOnPlayer && (!OsUtil.isLinux || maxHeight >= 210.dp)
 
             if (!OsUtil.isLinux) {
-                if (Settings.shared.playerBackgroundStyle == PlayerBackgroundStyle.BLURRED_ARTWORK) {
+                if (Settings.shared.playerBackgroundStyle != PlayerBackgroundStyle.SOLID) {
                     AsyncImage(
                         url = PlayerState.currentArtworkUrl ?: "",
                         artworkPreview = PlayerState.artworkPreview,
@@ -393,19 +396,7 @@ private fun StandardMiniplayer(
                     )
                 }
                 if (!PlayerState.miniplayerFocusMode) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(if (OsUtil.isWindows) 6.dp else 16.dp))
-                                .background(
-                                    if (isNightMode || !MaterialTheme.colorScheme.background.isLight()) {
-                                        colorScheme.primaryContainer.copy(alpha = 0.5f)
-                                    } else {
-                                        colorScheme.primary.copy(alpha = 0.25f)
-                                    },
-                                ),
-                    )
+                    EncoreDimmer(Modifier.clip(RoundedCornerShape(if (OsUtil.isWindows) 6.dp else 16.dp)))
                 }
             }
 
@@ -506,7 +497,7 @@ private fun StandardMiniplayer(
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (!isListenTogetherGuest) {
-                                PlaybackControls(colorScheme)
+                                PlaybackControls()
                                 Spacer(Modifier.width(8.dp))
                             }
                             MiniplayerVolume(
@@ -709,18 +700,7 @@ private fun FocusModeMiniplayer(
             )
 
             if (showControls) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(
-                                if (isNightMode || !MaterialTheme.colorScheme.background.isLight()) {
-                                    colorScheme.primaryContainer.copy(alpha = 0.5f)
-                                } else {
-                                    colorScheme.primary.copy(alpha = 0.25f)
-                                },
-                            ),
-                )
+                EncoreDimmer()
             }
 
             AnimatedVisibility(
@@ -802,83 +782,7 @@ private fun FocusModeMiniplayer(
                         if (!isListenTogetherGuest) {
                             Spacer(Modifier.height(24.dp))
 
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Absolute.spacedBy(20.dp),
-                            ) {
-                                IconButton(
-                                    onClick = { PlayerState.skipPrevious() },
-                                    enabled = PlayerState.canSkipPrevious,
-                                    modifier = Modifier.size(40.dp),
-                                    colors =
-                                        IconButtonDefaults.iconButtonColors(
-                                            containerColor = colorScheme.secondaryContainer,
-                                            contentColor = colorScheme.onSecondaryContainer,
-                                        ),
-                                    shapes = IconButtonDefaults.shapes(),
-                                ) {
-                                    Icon(
-                                        MetrolistIcons.Rounded.SkipPrevious,
-                                        stringResource(Res.string.previous),
-                                        modifier = Modifier.size(28.dp),
-                                        tint = colorScheme.onSecondaryContainer,
-                                    )
-                                }
-
-                                Surface(
-                                    onClick = { PlayerState.togglePlay() },
-                                    shape = CircleShape,
-                                    color = Color.White.copy(alpha = 0.2f),
-                                    modifier = Modifier.size(56.dp),
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        if (PlayerState.isPlaybackLoading) {
-                                            val loadingText = stringResource(Res.string.loading)
-                                            LoadingIndicator(
-                                                modifier = Modifier.size(28.dp).semantics { contentDescription = loadingText },
-                                                color = Color.White,
-                                            )
-                                        } else {
-                                            val playPauseIcon =
-                                                if (PlayerState.isPlaying) {
-                                                    MetrolistIcons.Rounded.Pause
-                                                } else {
-                                                    MetrolistIcons.Rounded.PlayArrow
-                                                }
-                                            val playPauseDesc =
-                                                if (PlayerState.isPlaying) {
-                                                    stringResource(Res.string.pause)
-                                                } else {
-                                                    stringResource(Res.string.play)
-                                                }
-                                            Icon(
-                                                imageVector = playPauseIcon,
-                                                contentDescription = playPauseDesc,
-                                                modifier = Modifier.size(32.dp),
-                                                tint = Color.White,
-                                            )
-                                        }
-                                    }
-                                }
-
-                                IconButton(
-                                    onClick = { PlayerState.skipNext() },
-                                    modifier = Modifier.size(40.dp),
-                                    colors =
-                                        IconButtonDefaults.iconButtonColors(
-                                            containerColor = colorScheme.secondaryContainer,
-                                            contentColor = colorScheme.onSecondaryContainer,
-                                        ),
-                                    shapes = IconButtonDefaults.shapes(),
-                                ) {
-                                    Icon(
-                                        MetrolistIcons.Rounded.SkipNext,
-                                        stringResource(Res.string.next),
-                                        modifier = Modifier.size(28.dp),
-                                        tint = colorScheme.onSecondaryContainer,
-                                    )
-                                }
-                            }
+                            PlaybackControls(disc = 56.dp, modifier = Modifier.width(220.dp))
                         }
 
                         Spacer(Modifier.height(8.dp))
@@ -912,116 +816,24 @@ private fun FocusModeMiniplayer(
 }
 
 @Composable
-private fun PlaybackControls(colorScheme: ColorScheme) {
-    val backInteractionSource = remember { MutableInteractionSource() }
-    val nextInteractionSource = remember { MutableInteractionSource() }
-    val playPauseInteractionSource = remember { MutableInteractionSource() }
-
-    val isBackPressed by backInteractionSource.collectIsPressedAsState()
-    val isNextPressed by nextInteractionSource.collectIsPressedAsState()
-    val isPlayPausePressed by playPauseInteractionSource.collectIsPressedAsState()
-
-    val playPauseWeight by animateFloatAsState(
-        targetValue =
-            if (isPlayPausePressed) {
-                1.8f
-            } else if (isBackPressed || isNextPressed) {
-                1.1f
-            } else {
-                1.3f
-            },
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
+private fun PlaybackControls(
+    disc: Dp = 44.dp,
+    modifier: Modifier = Modifier.width(150.dp),
+) {
+    TransportRow(
+        playing = PlayerState.isPlaying,
+        loading = PlayerState.isPlaybackLoading,
+        playLabel = stringResource(if (PlayerState.isPlaying) Res.string.pause else Res.string.play),
+        previousLabel = stringResource(Res.string.previous),
+        nextLabel = stringResource(Res.string.next),
+        onPrevious = if (PlayerState.canSkipPrevious) ({ PlayerState.skipPrevious() }) else null,
+        onPlay = { PlayerState.togglePlay() },
+        onNext = { PlayerState.skipNext() },
+        disc = disc,
+        ink = Color.White,
+        onInk = Color(0xFF101013),
+        modifier = modifier,
     )
-    val backButtonWeight by animateFloatAsState(
-        targetValue =
-            if (isBackPressed) {
-                0.65f
-            } else if (isPlayPausePressed) {
-                0.35f
-            } else {
-                0.45f
-            },
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
-    )
-    val nextButtonWeight by animateFloatAsState(
-        targetValue =
-            if (isNextPressed) {
-                0.65f
-            } else if (isPlayPausePressed) {
-                0.35f
-            } else {
-                0.45f
-            },
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
-    )
-
-    Row(
-        modifier = Modifier.width(180.dp).height(40.dp),
-        horizontalArrangement = Arrangement.Absolute.Left,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        FilledIconButton(
-            onClick = { PlayerState.skipPrevious() },
-            enabled = PlayerState.canSkipPrevious,
-            shapes = IconButtonDefaults.shapes(shape = RoundedCornerShape(50)),
-            interactionSource = backInteractionSource,
-            colors =
-                IconButtonDefaults.filledIconButtonColors(
-                    containerColor =
-                        colorScheme.surfaceContainerHighest.copy(
-                            alpha = 1.0f,
-                        ),
-                    contentColor = colorScheme.onSurface,
-                ),
-            modifier = Modifier.fillMaxHeight().weight(backButtonWeight),
-        ) { Icon(MetrolistIcons.Rounded.SkipPrevious, stringResource(Res.string.previous), modifier = Modifier.size(20.dp)) }
-
-        Spacer(Modifier.width(8.dp))
-
-        val playDesc = stringResource(Res.string.play)
-        val pauseDesc = stringResource(Res.string.pause)
-        val loadingDesc = stringResource(Res.string.loading)
-
-        MetrolistPlayPauseButton(
-            isPlaying = PlayerState.isPlaying,
-            isLoading = PlayerState.isPlaybackLoading,
-            onClick = { PlayerState.togglePlay() },
-            colorScheme = colorScheme,
-            isWide = false,
-            interactionSource = playPauseInteractionSource,
-            modifier =
-                Modifier
-                    .fillMaxHeight()
-                    .weight(playPauseWeight)
-                    .semantics {
-                        contentDescription =
-                            if (PlayerState.isPlaybackLoading) {
-                                loadingDesc
-                            } else if (PlayerState.isPlaying) {
-                                pauseDesc
-                            } else {
-                                playDesc
-                            }
-                    },
-        )
-
-        Spacer(Modifier.width(8.dp))
-
-        FilledIconButton(
-            onClick = { PlayerState.skipNext() },
-            shapes = IconButtonDefaults.shapes(shape = RoundedCornerShape(50)),
-            interactionSource = nextInteractionSource,
-            colors =
-                IconButtonDefaults.filledIconButtonColors(
-                    containerColor =
-                        colorScheme.surfaceContainerHighest.copy(
-                            alpha = 1.0f,
-                        ),
-                    contentColor = colorScheme.onSurface,
-                ),
-            modifier = Modifier.fillMaxHeight().weight(nextButtonWeight),
-        ) { Icon(MetrolistIcons.Rounded.SkipNext, stringResource(Res.string.next), modifier = Modifier.size(20.dp)) }
-    }
 }
 
 @Composable

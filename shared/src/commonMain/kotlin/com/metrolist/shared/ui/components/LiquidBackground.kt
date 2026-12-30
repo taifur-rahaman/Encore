@@ -1,5 +1,6 @@
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.encore.EncoreDimmer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -153,7 +154,7 @@ fun LiquidBackground(
 
     val rotationTimeMs = remember { mutableLongStateOf(globalLiquidRotationTimeMs) }
     val visibility = LocalVisualWorkActive.current
-    val frameInterval = maxOf(50.milliseconds, LocalDecorativeAnimationInterval.current)
+    val frameInterval = maxOf(80.milliseconds, LocalDecorativeAnimationInterval.current)
     // Steps no longer wait on the frame clock, which was what paused them on Android once stopped.
     val started =
         LocalLifecycleOwner.current.lifecycle
@@ -203,6 +204,8 @@ fun LiquidBackground(
                 rotationTimeMs = readRotation,
                 isLightTheme = isLightTheme,
             )
+            // White covers would otherwise swallow the white text on top.
+            if (!isLightTheme) EncoreDimmer(top = 0.12f, bottom = 0.42f)
         } else {
             Box(
                 modifier =

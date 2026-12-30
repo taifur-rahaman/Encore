@@ -1,5 +1,6 @@
 package com.metrolist.shared.viewmodels
 
+import com.metrolist.shared.encore.EncoreWebLyrics
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import coil3.ImageLoader
@@ -233,7 +234,7 @@ class PlayerViewModel(
     init {
         // Lyrics can come in from the PC while their song is playing.
         EncoreLyrics.arrived
-            .onEach { id -> if (_uiState.value.lyrics.isEmpty()) refreshEditedLyrics(id) }
+            .onEach { id -> if (_uiState.value.lyrics.isEmpty() || _uiState.value.lyricsProvider == EncoreWebLyrics.PROVIDER) refreshEditedLyrics(id) }
             .launchIn(viewModelScope)
         platform.onMemoryPressure {
             gradientColorsCache.clear()

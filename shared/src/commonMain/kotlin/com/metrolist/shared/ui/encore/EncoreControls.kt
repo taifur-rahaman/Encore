@@ -150,7 +150,7 @@ fun PlayDisc(
 
 /** Shuffle, previous, Play, next, repeat. The two modes give way first when the row is narrow. */
 @Composable
-internal fun TransportRow(
+fun TransportRow(
     playing: Boolean,
     loading: Boolean,
     playLabel: String,

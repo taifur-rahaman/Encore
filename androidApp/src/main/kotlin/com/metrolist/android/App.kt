@@ -37,6 +37,7 @@ import com.metrolist.android.carlights.CarLights
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.di.appModule
 import com.metrolist.android.encore.AndroidPlays
+import com.metrolist.android.encore.AndroidSignIn
 import com.metrolist.android.encore.AndroidUpdate
 import com.metrolist.android.locale.AppLocale
 import com.metrolist.android.onboarding.LegacyInstallMigration
@@ -242,6 +243,7 @@ class App :
                                 EqualizerProfiles.configuration
                             }
                             Snapshot.withMutableSnapshot { SongLikeState.initialize() }
+                            AndroidSignIn.start(this@App)
                             AuthManager().restorePersistedSession()
                         }
                         if (onboardingManager.isComplete) startDatabaseDependentServices()

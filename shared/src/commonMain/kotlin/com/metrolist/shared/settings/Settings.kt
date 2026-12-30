@@ -465,7 +465,7 @@ class Settings(
 
     val isPlayerCastButtonVisible: Boolean
         get() = (castEnabled || deviceConnectEnabled) && showPlayerCastButton
-    var playerBackgroundStyle by preference(PlayerBackgroundStyle.BLURRED_ARTWORK)
+    var playerBackgroundStyle by preference(PlayerBackgroundStyle.LIQUID)
     var sliderStyle by preference(SliderStyle.SLIM)
     var sliderTrackThicknessDp by preference(SliderTrackThicknessDpKey, 5f)
     var playbackSpeed by preference(PlaybackSpeedKey, 1f)

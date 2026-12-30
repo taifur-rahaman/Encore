@@ -7,6 +7,7 @@
 
 package com.metrolist.android.ui.components
 
+import com.metrolist.shared.ui.player.smallPlayerCover
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
@@ -968,7 +969,7 @@ private fun MiniPlayerContent(
                         progress = artworkCrossfadeProgress,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)),
+                        modifier = Modifier.smallPlayerCover().size(48.dp).clip(RoundedCornerShape(8.dp)),
                         animate = active,
                     )
                 }
@@ -1178,6 +1179,7 @@ private fun VintageMiniPlayerContent(
             contentAlignment = Alignment.Center,
             modifier =
                 Modifier
+                    .then(if (showVideo) Modifier else Modifier.smallPlayerCover())
                     .size(44.dp)
                     .clip(RoundedCornerShape(8.dp)),
         ) {

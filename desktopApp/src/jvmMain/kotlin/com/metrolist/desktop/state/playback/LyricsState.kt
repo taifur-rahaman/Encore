@@ -17,6 +17,7 @@ import com.metrolist.shared.api.lyrics.lyricsTranslationSettingsChanges
 import com.metrolist.shared.api.musicvideo.CounterpartPositionMap
 import com.metrolist.shared.model.AgentInfo
 import com.metrolist.shared.encore.EncoreLyrics
+import com.metrolist.shared.encore.EncoreWebLyrics
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.model.LyricsProvider
 import com.metrolist.shared.model.LyricsProviderResult
@@ -541,7 +542,7 @@ open class DesktopLyricsState internal constructor(
     /** Lyrics can be written, or come in from another device, while their song is playing. */
     protected fun followWrittenLyrics() {
         EncoreLyrics.arrived
-            .onEach { id -> currentTrack()?.takeIf { it.id == id && currentLyrics.isNullOrBlank() }?.let(::refreshEditedLyrics) }
+            .onEach { id -> currentTrack()?.takeIf { it.id == id && (currentLyrics.isNullOrBlank() || currentLyricsProvider == EncoreWebLyrics.PROVIDER) }?.let(::refreshEditedLyrics) }
             .launchIn(scope)
     }
 

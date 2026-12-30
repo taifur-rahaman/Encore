@@ -69,6 +69,13 @@ internal class SongPlays(
     val ids: Set<String>,
 )
 
+/** Plays of the same song right after each other, taken together. */
+internal fun repeats(entries: List<HistoryEntryUi>): List<SongPlays> {
+    val out = mutableListOf<MutableList<HistoryEntryUi>>()
+    entries.forEach { entry -> if (out.lastOrNull()?.last()?.songId == entry.songId) out.last() += entry else out += mutableListOf(entry) }
+    return out.map { run -> SongPlays(run.first(), run.mapTo(mutableSetOf(), HistoryEntryUi::id)) }
+}
+
 private fun HistoryEntryUi.mainArtist() = artists.substringBefore(", ").trim().ifEmpty { "Unknown artist" }
 
 private fun <T> entries(
@@ -164,13 +171,12 @@ internal fun ArtistHeading(
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClickLabel = "Open artist", onClick = onClick) else Modifier)
             .heightIn(min = 48.dp)
-            .padding(top = 20.dp),
+            .padding(top = 28.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             row.name,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),

@@ -71,6 +71,7 @@ import com.metrolist.shared.encore.PlayedSong
 import com.metrolist.shared.encore.SongStat
 import com.metrolist.shared.encore.day
 import com.metrolist.shared.encore.toSongItem
+import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.playback.LocalPlaybackController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -157,7 +158,7 @@ fun EncoreStatsScreen(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 840.dp
             // Very wide windows keep the page readable by centring it.
-            val edge = if (wide) maxOf(28.dp, (maxWidth - 1_480.dp) / 2) else 14.dp
+            val edge = if (wide) maxOf(28.dp, (maxWidth - ContentMaxWidth) / 2) else 14.dp
             CompositionLocalProvider(LocalWide provides wide) {
             LazyColumn(
                 Modifier.fillMaxSize().statusBarsPadding(),
@@ -186,6 +187,7 @@ fun EncoreStatsScreen(
                 }
                 val ready = reports ?: return@LazyColumn
                 if (chapter == Chapter.OVERVIEW) item(key = "hero") { Hero(ready.now, ready.before, period, wide) }
+                if (chapter == Chapter.OVERVIEW) item(key = "week") { WeekInStats(today) }
                 if (ready.now.plays == 0 && chapter != Chapter.OVERVIEW && chapter != Chapter.RECORDS) {
                     item(key = "nothing") {
                         EncoreCard("No plays in this period", "Choose a longer period above, or play something. It shows up here as soon as it ends.", Modifier.fillMaxWidth()) {}

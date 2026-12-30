@@ -7,20 +7,17 @@ import java.nio.file.LinkOption
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 
+/** The browser profile the user signed in with. It stays signed in and renews the sign-in. */
+fun signInProfile(): File = File(XdgUtils.getSystemXdgStateHome(), "metrolist/sign-in")
+
 actual suspend fun clearWebCookies() {
     val osName = System.getProperty("os.name")
     val userHome = File(System.getProperty("user.home"))
     val (profileDirectories, allowedRoot) =
         when {
             osName.contains("win", ignoreCase = true) -> {
-                val localAppData = System.getenv("LOCALAPPDATA")?.takeIf(String::isNotBlank)
-                val baseDirectory = localAppData?.let(::File) ?: File(userHome, "AppData/Local")
-                val appDirectory = File(baseDirectory, "Metrolist")
-                listOf(
-                    File(appDirectory, "WebView2"),
-                    File(appDirectory, "login-helper"),
-                    File(appDirectory, "spotify-login-helper"),
-                ) to appDirectory
+                val profile = signInProfile()
+                listOf(profile, File(profile.path + ".new")) to profile.parentFile
             }
 
             osName.contains("mac", ignoreCase = true) -> {

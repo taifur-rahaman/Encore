@@ -16,6 +16,8 @@ namespace MetroWv2Helper
         private static string? _outputPath;
         private static string _provider = "youtube";
         private static string? _loginUrl;
+        private static string? _profile;
+        private static bool _renew;
 
         [STAThread]
         static void Main(string[] args)
@@ -34,6 +36,14 @@ namespace MetroWv2Helper
                         throw new ArgumentException("Unsupported login URL");
                     _loginUrl = uri.AbsoluteUri;
                 }
+                else if (args[i] == "--profile" && i + 1 < args.Length)
+                {
+                    _profile = Path.GetFullPath(args[i + 1]);
+                }
+                else if (args[i] == "--renew")
+                {
+                    _renew = true;
+                }
                 else if (args[i] == "--provider" && i + 1 < args.Length)
                 {
                     _provider = args[i + 1].ToLowerInvariant();
@@ -42,7 +52,7 @@ namespace MetroWv2Helper
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new LoginForm(_outputPath, _provider, _loginUrl));
+            Application.Run(new LoginForm(_outputPath, _provider, _loginUrl, _provider == "youtube" ? _profile : null, _renew));
         }
     }
 
@@ -56,12 +66,19 @@ namespace MetroWv2Helper
         private readonly Timer _extractionTimer = new() { Interval = 500 };
         private bool _extracting;
         private string? _userDataFolder;
+        // The signed-in browser profile Encore keeps, so the sign-in can be renewed later without the user.
+        private readonly string? _profile;
+        private readonly bool _renew;
+        private readonly DateTime _started = DateTime.UtcNow;
+        private DateTime? _signedInSince;
 
         // Metrolist reads this exit code to point the user to Token login.
         private const int WebView2UnavailableExitCode = 3;
 
-        public LoginForm(string? outputPath, string provider, string? loginUrl)
+        public LoginForm(string? outputPath, string provider, string? loginUrl, string? profile = null, bool renew = false)
         {
+            _profile = profile;
+            _renew = renew && profile != null;
             _outputPath = outputPath;
             _provider = provider;
             _loginUrl = loginUrl;
@@ -69,26 +86,48 @@ namespace MetroWv2Helper
             Size = new System.Drawing.Size(800, 800);
             StartPosition = FormStartPosition.CenterScreen;
 
+            if (_renew)
+            {
+                ShowInTaskbar = false;
+                FormBorderStyle = FormBorderStyle.None;
+                Opacity = 0;
+                StartPosition = FormStartPosition.Manual;
+                Location = new System.Drawing.Point(-32000, -32000);
+            }
+
             _webView = new WebView2 { Dock = DockStyle.Fill };
             Controls.Add(_webView);
 
             InitializeAsync();
         }
 
+        // Renewing must never take the keyboard from a game or another app.
+        protected override bool ShowWithoutActivation => _renew;
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                var parameters = base.CreateParams;
+                if (_renew) parameters.ExStyle |= 0x08000000 | 0x00000080; // no activation, not in Alt+Tab
+                return parameters;
+            }
+        }
+
         private async void InitializeAsync()
         {
             try
             {
-                string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                TryDeleteDirectory(Path.Combine(localAppData, "Metrolist", "spotify-login-helper"));
-                TryDeleteDirectory(Path.Combine(localAppData, "Metrolist", "login-helper"));
-                _userDataFolder = Path.Combine(Path.GetTempPath(), "Encore-login-" + Guid.NewGuid().ToString("N"));
+                // A new sign-in gets its own profile and replaces the kept one only when it succeeds.
+                _userDataFolder = _renew ? _profile
+                    : _profile != null ? _profile + ".new"
+                    : Path.Combine(Path.GetTempPath(), "Encore-login-" + Guid.NewGuid().ToString("N"));
+                if (_profile != null && !_renew) TryDeleteDirectory(_userDataFolder!);
 
                 try
                 {
                     var env = await CoreWebView2Environment.CreateAsync(null, _userDataFolder);
                     var controllerOptions = env.CreateCoreWebView2ControllerOptions();
-                    controllerOptions.IsInPrivateModeEnabled = true;
+                    controllerOptions.IsInPrivateModeEnabled = _profile == null;
                     await _webView.EnsureCoreWebView2Async(env, controllerOptions);
                 }
                 catch (Exception ex)
@@ -104,6 +143,7 @@ namespace MetroWv2Helper
                 _extractionTimer.Start();
                 string loginUrl = _provider == "spotify"
                     ? "https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
+                    : _renew ? "https://accounts.google.com/ServiceLogin?passive=true&continue=https%3A%2F%2Fmusic.youtube.com%2F"
                     : _loginUrl ?? "https://accounts.google.com/ServiceLogin?continue=https://music.youtube.com";
                 _webView.CoreWebView2.Navigate(loginUrl);
             }
@@ -118,8 +158,35 @@ namespace MetroWv2Helper
         {
             _extractionTimer.Dispose();
             _webView.Dispose();
-            if (_userDataFolder != null) TryDeleteDirectory(_userDataFolder);
+            if (_profile == null)
+            {
+                if (_userDataFolder != null) TryDeleteDirectory(_userDataFolder);
+            }
+            else if (!_renew)
+            {
+                if (_completion.IsCompleted) KeepProfile(_userDataFolder!, _profile);
+                else TryDeleteDirectory(_userDataFolder!);
+            }
             base.OnFormClosed(e);
+        }
+
+        private static void KeepProfile(string fresh, string kept)
+        {
+            // The browser needs a moment to write its cookies and let go of the folder.
+            for (int attempt = 0; attempt < 40; attempt++)
+            {
+                try
+                {
+                    if (Directory.Exists(kept)) Directory.Delete(kept, true);
+                    Directory.Move(fresh, kept);
+                    return;
+                }
+                catch
+                {
+                    System.Threading.Thread.Sleep(250);
+                }
+            }
+            Console.Error.WriteLine("The sign-in profile could not be kept.");
         }
 
         private static void TryDeleteDirectory(string path)
@@ -144,7 +211,12 @@ namespace MetroWv2Helper
 
         private async Task ExtractForCurrentSourceAsync()
         {
-            if (_completion.IsCompleted || _extracting || IsDisposed) return;
+            if (_completion.IsCompleted || _extracting || IsDisposed || _webView.CoreWebView2 == null) return;
+            if (_renew && DateTime.UtcNow - _started > TimeSpan.FromSeconds(45))
+            {
+                Close();
+                return;
+            }
             _extracting = true;
             try
             {
@@ -193,6 +265,12 @@ namespace MetroWv2Helper
                 foreach (var c in youtubeCookies) allCookies[c.Name] = c.Value;
                 foreach (var c in musicCookies) allCookies[c.Name] = c.Value;
 
+                // Google adds these a little after the first ones, and the sign-in is short-lived without them.
+                bool complete = allCookies.ContainsKey("LOGIN_INFO") && allCookies.Keys.Any(name => name.EndsWith("PSIDTS"));
+                if (allCookies.ContainsKey("SAPISID") || allCookies.ContainsKey("__Secure-3PAPISID")) _signedInSince ??= DateTime.UtcNow;
+                var waited = _signedInSince == null ? TimeSpan.Zero : DateTime.UtcNow - _signedInSince.Value;
+                if (_renew ? waited < TimeSpan.FromSeconds(5) : !complete && waited < TimeSpan.FromSeconds(8)) return;
+
                 // Read one page snapshot; cookies can arrive before ytcfg is populated.
                 string snapshot = await _webView.CoreWebView2.ExecuteScriptAsync(@"(() => {
                     const yt = window.yt?.config_;
@@ -201,13 +279,15 @@ namespace MetroWv2Helper
                     return {
                         visitorData: yt?.VISITOR_DATA || cfg?.VISITOR_DATA,
                         dataSyncId: yt?.DATASYNC_ID || cfg?.DATASYNC_ID,
-                        authUser: index == null ? null : String(index)
+                        authUser: index == null ? null : String(index),
+                        loggedIn: !!(yt?.LOGGED_IN ?? cfg?.LOGGED_IN)
                     };
                 })()");
+                if (_renew && !snapshot.Contains("\"loggedIn\":true")) return;
                 var result = LoginCompletion.ReadYouTubeCredentials(allCookies, snapshot);
                 if (result != null && WriteResult(result))
                 {
-                    cookieManager.DeleteAllCookies();
+                    if (_profile == null) cookieManager.DeleteAllCookies();
                     Close();
                 }
             }

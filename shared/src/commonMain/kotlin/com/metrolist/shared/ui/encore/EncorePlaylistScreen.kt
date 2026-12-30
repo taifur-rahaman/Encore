@@ -44,6 +44,7 @@ import com.metrolist.shared.encore.PlayedSong
 import com.metrolist.shared.encore.toSongItem
 import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.icons.EncoreGlyphs
+import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.playback.LocalPlaybackController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -65,7 +66,7 @@ fun EncorePlaylistScreen(
 
     Box(Modifier.fillMaxSize().background(scheme.background), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            Modifier.widthIn(max = 900.dp).fillMaxSize(),
+            Modifier.widthIn(max = ContentMaxWidth).fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 8.dp, bottom = bottomInset + 32.dp),
         ) {
             item(key = "header") {

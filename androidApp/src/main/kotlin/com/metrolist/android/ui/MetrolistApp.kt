@@ -2,6 +2,9 @@
 
 package com.metrolist.android.ui
 
+import com.metrolist.android.utils.shareImage
+import com.metrolist.shared.ui.encore.EncoreShare
+import com.metrolist.shared.ui.encore.MoveGlide
 import androidx.compose.runtime.DisposableEffect
 import com.metrolist.shared.encore.EncoreStore
 import android.app.SearchManager
@@ -1165,12 +1168,15 @@ fun MetrolistApp(
                             initialAnchor = DISMISSED_ANCHOR,
                         )
                     DisposableEffect(playerBottomSheetState, navigator) {
+                        EncoreShare.label = "Share"
+                        EncoreShare.picture = { shareImage(context.applicationContext, it, "Share your week") }
                         EncoreStore.openArtist = { id ->
                             playerBottomSheetState.collapseSoft()
                             navigator.navigate(Screen.Artist(id))
                         }
                         EncoreStore.openAlbum = { id -> navigator.navigate(Screen.Album(id)) }
                         onDispose {
+                            EncoreShare.picture = null
                             EncoreStore.openArtist = null
                             EncoreStore.openAlbum = null
                         }
@@ -2090,6 +2096,8 @@ fun MetrolistApp(
                             )
                         }
                     }
+
+                    MoveGlide()
 
                     PlaylistSnackbarHost(
                         hostState = snackbarHostState,
