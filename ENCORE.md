@@ -8,7 +8,7 @@ A YouTube music player for Windows and Android, built on [Metrolist](https://git
 - `shared/src/jvmSharedMain/.../shared/encore`: `PlayRecorder` (player signals to plays), `PlayLog` (files and merging), `EncoreLog` (disk thread, sync, YouTube history).
 - `shared/src/commonMain/.../shared/ui/encore`: stats page, song panel, artist panels, Home (`encoreHome`: tiles, spotlight, mixes), player controls, lettering.
 - Artist pages: `ArtistBio` finds the Wikipedia article (it must name one of their songs) and `LastFmArtistCache` keeps the longest bio. Last.fm's blank pictures are listed in `LastFM.kt`.
-- Background: on Windows closing hides to the tray; on Android swiping away keeps playing, and `AndroidBackground` asks for the battery exemption.
+- Background: on Windows closing hides to the tray, and `--minimized` starts there (the relaunch for a moved log folder drops that option, which only happens in test runs); on Android swiping away keeps playing, and `AndroidBackground` asks for the battery exemption.
 - Home follows TIDAL: `HomeContent` hands its shelves to `encoreHome`, so YouTube's picks fill what the play log cannot. Speed Dial shows as the tiles at the top.
 - `desktopApp/.../desktop/encore/EncorePlays.kt` and `androidApp/.../android/encore/AndroidPlays.kt`: where each platform keeps and trades its log.
 - Everything else is Metrolist with small hooks. Package names are unchanged so upstream fixes merge cleanly.
@@ -20,6 +20,8 @@ A YouTube music player for Windows and Android, built on [Metrolist](https://git
 - Remote control is Metrolist's Device Connect. `EncoreRemote` adds the Pair card on Home, joining a playing device when this one is idle, and the other device's volume. Both need the same network and the same YouTube account, or both signed out.
 - One press moves the music (`EncoreRemote.move`): the pill on Home and in the full player, the devices button in the phone's mini player, the button in the PC's bottom bar, or a row in Connected devices. The device that gave the music away keeps following it. If the other device refuses, the music plays on here; after a lost connection it stays paused, because the other device may have started it.
 - A song heard partly on each device is two lines in the play logs. `joinMoved` counts them as one play.
+- `EncoreDeviceNames` holds the names given to other devices, on this device only. Renaming this device goes through Device Connect's own name, which the other devices and the play log's device file pick up. Look names up where they are shown, never inside the connection code.
+- A paired device that appears at a new address is tried at once, whatever the wait after earlier failures.
 
 ## Data
 
@@ -39,6 +41,8 @@ One JSON line per play, one file per device per month: `plays-<device>-<year>-<m
 
 YouTube stops accepting copied cookies after a while. `SignInRenewal` then fetches fresh ones from the kept browser session (PC: `metrolist/sign-in` in the state folder, through the helper's `--renew`; phone: a hidden WebView). The stored sign-in is only replaced by the same account's, and only the outcome is logged. A sign-in made before build 3 left no session on the PC, so it needs one fresh sign-in.
 
+The PC also renews ahead of time (`SignInRenewal.keepFresh`): at start and about every 90 minutes, because YouTube refuses the old cookies after about two hours. Home waits for a renewal (`settled`) and keeps its saved page when only the cookies changed.
+
 ## Lyrics written by the PC
 
 `lyrics-writer/` is a Python program that listens to a Bangla song and writes timed lyrics; its README has the method, accuracy and install. `desktop/encore/LyricsWriter.kt` runs it for songs played lately on any device when `LyricsRepository` finds nothing. The result lives in `EncoreLyrics`, outside the lyrics table, so a source that gets the song later wins. What was tried is in `plays/lyrics/outcomes.json`, the last run in `last-run.log`. It waits while the graphics card is busy and only runs while Encore is open.
@@ -47,7 +51,7 @@ YouTube stops accepting copied cookies after a while. `SignInRenewal` then fetch
 
 Keep the project in a path without spaces. Use JDK 25 and the SDK named in `local.properties`.
 
-- Tests: `gradlew :shared:desktopTest --tests "com.metrolist.shared.encore.*"`
+- Tests: `gradlew :shared:desktopTest --tests "com.metrolist.shared.encore.*"` (leave `ENCORE_SYNC_DIR` unset or point it at real logs: with an empty folder the Home click test has nothing to click)
 - PC: `gradlew :desktopApp:createReleaseDistributable`
 - PC sign-in needs `metro-wv2-helper.exe`, which Gradle does not build. Without it YouTube sign-in cannot open. With `~/android-build/dotnet/dotnet.exe`, in `metro-wv2-helper`: `dotnet publish metro-wv2-helper.csproj -c Release -r win-x64 --self-contained true -o ../desktopApp/src/desktopMain/resources/windows -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:PublishReadyToRun=true`, then build the PC app. It is kept out of git (130 MB). Check that the installed app has it in `app/resources`.
 - Phone: load `~/.config/encore/signing.env`, then `gradlew :androidApp:assembleFossRelease`
@@ -61,7 +65,7 @@ Metrolist's updater is off in both apps because it would replace Encore.
 
 ## Giving out a new version
 
-Raise `encoreBuild` in `gradle.properties` by one, build both apps, then run `tools/publish-update.py` once for the phone (into `Share/Encore`) and once for the PC (beside the installed folder). Each app finds its note within two minutes and shows "Update now" on Home. Nothing is downloaded.
+Raise `encoreBuild` in `gradle.properties` by one, build both apps, then run `tools/publish-update.py` once for the phone (into `Share/Encore`) and once for the PC (beside the installed folder). Each app finds its note within two minutes and shows "Update now" on Home. Nothing is downloaded. Add what changed to `CHANGELOG.md`.
 
 - The note is written last, so half-synced files are never offered. The phone also checks the file's hash and Android checks the signature.
 - The PC swaps folders through `swap.ps1` after it closes, keeps the old version as `Encore.old` and goes back to it if the new one cannot start.

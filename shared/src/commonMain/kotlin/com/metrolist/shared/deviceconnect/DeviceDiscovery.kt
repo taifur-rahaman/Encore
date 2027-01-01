@@ -29,6 +29,11 @@ internal fun deviceConnectDiscoveryTxtRecords(
         DEVICE_CONNECT_DEVICE_TYPE_TXT_KEY to deviceType.wireName,
     )
 
+private val SERVICE_NAME = Regex("""metrolist-(.+)-[0-9a-f]{8}(?:-\d+-[46])?(?: \(\d+\))?""")
+
+/** The device id inside a service name, for records that arrive without their details. */
+internal fun deviceConnectIdFromServiceName(name: String): String = SERVICE_NAME.matchEntire(name)?.groupValues?.get(1).orEmpty()
+
 internal fun deviceConnectNameFromTxtRecord(valueFor: (String) -> String?): String =
     sanitizeDeviceName(valueFor(DEVICE_CONNECT_DEVICE_NAME_TXT_KEY).orEmpty())
 

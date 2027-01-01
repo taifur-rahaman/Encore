@@ -22,6 +22,7 @@ import com.metrolist.shared.deviceconnect.DeviceConnectManager
 import com.metrolist.shared.deviceconnect.DeviceConnectPlaybackStatus
 import com.metrolist.shared.deviceconnect.deviceConnectDeviceMetadata
 import com.metrolist.shared.deviceconnect.deviceConnectPeerStatus
+import com.metrolist.shared.encore.EncoreDeviceNames
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -56,6 +57,7 @@ internal fun SettingsUiRegistryBuilder.deviceConnectPage(host: DeviceConnectSett
     // State changes must rebuild the registry that owns these rows.
     val state by host.state.collectAsState()
     val playbackState by host.playbackState.collectAsState()
+    val names by EncoreDeviceNames.given.collectAsState()
     val enabled = Settings.shared.deviceConnectEnabled
     val pairedIds = state.pairedDevices.mapTo(mutableSetOf()) { it.deviceId }
     val visiblePeerIds = state.peers.mapTo(mutableSetOf()) { it.id }
@@ -166,7 +168,7 @@ internal fun SettingsUiRegistryBuilder.deviceConnectPage(host: DeviceConnectSett
                     )
                 action(
                     id = "deviceConnectPeer:${peer.id}",
-                    title = peer.name.ifBlank { peer.id },
+                    title = names[peer.id] ?: peer.name.ifBlank { peer.id },
                     description =
                         stringResource(
                             Res.string.device_connect_peer_details,
@@ -190,14 +192,14 @@ internal fun SettingsUiRegistryBuilder.deviceConnectPage(host: DeviceConnectSett
                     action(
                         id = "deviceConnectCancel:${peer.id}",
                         title = stringResource(Res.string.cancel),
-                        description = peer.name.ifBlank { peer.id },
+                        description = names[peer.id] ?: peer.name.ifBlank { peer.id },
                     ) { host.onCancelPairing(pairingRequest.requestId) }
                 }
             }
             offlinePairedDevices.forEach { device ->
                 action(
                     id = "deviceConnectOffline:${device.deviceId}",
-                    title = device.deviceName.ifBlank { device.deviceId },
+                    title = names[device.deviceId] ?: device.deviceName.ifBlank { device.deviceId },
                     description =
                         stringResource(
                             Res.string.device_connect_peer_details,

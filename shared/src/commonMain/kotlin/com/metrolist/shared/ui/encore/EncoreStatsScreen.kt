@@ -61,6 +61,7 @@ import com.metrolist.shared.encore.DAY_MS
 import com.metrolist.shared.encore.DeepReport
 import com.metrolist.shared.encore.EncoreDeep
 import com.metrolist.shared.encore.EncoreStats
+import com.metrolist.shared.encore.EncoreDeviceNames
 import com.metrolist.shared.encore.EncoreStore
 import com.metrolist.shared.encore.LifetimeReport
 import com.metrolist.shared.encore.ListeningReport
@@ -732,6 +733,7 @@ private fun DevicesCard(now: ListeningReport) {
     val sync by EncoreStore.sync.collectAsState()
     val devices by EncoreStore.devices.collectAsState()
     val youtube by EncoreStore.youtube.collectAsState()
+    val names by EncoreDeviceNames.given.collectAsState()
     EncoreCard("Where these numbers come from", "Each device keeps its own log and they trade copies through Syncthing", Modifier.fillMaxWidth()) {
         Fact("Recorded in full", count(now.plays, "play"))
         Fact("Only known from YouTube", count(youtube.size, "play"))
@@ -740,7 +742,7 @@ private fun DevicesCard(now: ListeningReport) {
             style = MaterialTheme.typography.bodyMedium,
             color = EncoreColors.Soft,
         )
-        devices.forEach { Fact(it.name, "Connected, last seen ${ago(nowMs() - it.at)}") }
+        devices.forEach { Fact(names[it.id] ?: it.name, "Connected, last seen ${ago(nowMs() - it.at)}") }
         if (devices.isEmpty()) Fact("Other devices", "None yet")
         Fact("Sync folder", sync.folder ?: "Not chosen yet")
         sync.lastSync?.let { Fact("Last matched", ago(nowMs() - it)) }

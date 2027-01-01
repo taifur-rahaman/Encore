@@ -784,7 +784,7 @@ class DeviceConnectManager
                     ) {
                         return false
                     }
-                    discoveredEndpoints.discover(device)
+                    if (discoveredEndpoints.discover(device)) autoConnectRetry.addressFound(device.deviceId)
                     val endpoint = discoveredEndpoints.first(device.deviceId) ?: device
                     val retainEndpoint = existing?.state?.isLiveConnectionState() == true
                     val name =

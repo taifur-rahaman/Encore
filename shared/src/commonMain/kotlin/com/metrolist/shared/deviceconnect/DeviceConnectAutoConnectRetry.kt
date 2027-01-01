@@ -39,6 +39,11 @@ internal class DeviceConnectAutoConnectRetry {
         attempts[deviceId] = Attempt(if (interval <= 30_000L) 0L else interval / 2)
     }
 
+    /** A device that shows up at a new address was just started or came back, so it is tried without waiting. */
+    fun addressFound(deviceId: String) {
+        if (attempts[deviceId]?.inFlight == false) attempts.remove(deviceId)
+    }
+
     fun cancel(deviceId: String) {
         attempts[deviceId]?.let { attempts[deviceId] = it.copy(inFlight = false) }
     }

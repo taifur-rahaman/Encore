@@ -61,10 +61,10 @@ object EncoreRemote {
         this.manager = manager
         this.scope = scope
         scope.launch {
-            combine(manager.state, manager.remote.state, dismissed) { state, remote, no ->
+            combine(manager.state, manager.remote.state, dismissed, EncoreDeviceNames.given) { state, remote, no, given ->
                 needsPermission.value = state.requiresPermission
                 fun named(id: String) =
-                    Link(id, state.peers.firstOrNull { it.id == id }?.name ?: state.pairedDevices.firstOrNull { it.deviceId == id }?.deviceName ?: "your other device")
+                    Link(id, given[id] ?: state.peers.firstOrNull { it.id == id }?.name ?: state.pairedDevices.firstOrNull { it.deviceId == id }?.deviceName ?: "your other device")
                 link.value = remote.targetId?.takeIf { remote.sessionId != null && it != state.localDeviceId }?.let(::named)
                 follower.value = remote.controllerIds.minOrNull()?.takeIf { link.value == null }?.let(::named)
                 val paired = state.pairedDevices.mapTo(hashSetOf()) { it.deviceId }
@@ -72,7 +72,7 @@ object EncoreRemote {
                     state.peers
                         .firstOrNull { it.id !in paired && it.id !in no.split(',') && it.state in OFFERED }
                         ?.takeIf { state.pairingRequests.isEmpty() }
-                        ?.let { Nearby(it.id, it.name, it.state in REFUSED, it.state in CONNECTING) }
+                        ?.let { Nearby(it.id, given[it.id] ?: it.name, it.state in REFUSED, it.state in CONNECTING) }
             }.collect {}
         }
     }
@@ -104,6 +104,9 @@ object EncoreRemote {
         return true
     }
 
+    /** Renames this device for every device it connects to. An empty [name] brings back the default. */
+    fun renameThisDevice(name: String) = manager?.updateDeviceName(name) ?: Unit
+
     fun pair(id: String) = manager?.pair(id) ?: Unit
 
     fun notNow(id: String) {
@@ -128,7 +131,7 @@ object EncoreRemote {
         val manager = manager ?: return
         if (move?.isActive == true) return
         val here = id == manager.state.value.localDeviceId
-        val name = if (here) "this device" else manager.state.value.peers.firstOrNull { it.id == id }?.name ?: "your other device"
+        val name = if (here) "this device" else EncoreDeviceNames.given.value[id] ?: manager.state.value.peers.firstOrNull { it.id == id }?.name ?: "your other device"
         notice.value = null
         manager.remote.transferTo(id)
         move =

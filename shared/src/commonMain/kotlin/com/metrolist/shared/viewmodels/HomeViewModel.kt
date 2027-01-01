@@ -3,6 +3,7 @@ package com.metrolist.shared.viewmodels
 import androidx.compose.runtime.snapshotFlow
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.shared.auth.AuthManager
+import com.metrolist.shared.auth.SignInRenewal
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.Song
 import com.metrolist.shared.db.entities.SpeedDialItem
@@ -93,6 +94,7 @@ import org.jetbrains.compose.resources.getString
 import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -625,8 +627,14 @@ class HomeViewModel(
                 GlobalYouTube.innerTube.sessionFlow
                     .map(InnerTube.SessionSnapshot::homeSessionIdentity)
                     .distinctUntilChanged()
-                    .collect { session ->
-                        if (previousSession != null) {
+                    .collectLatest { session ->
+                        // YouTube refusing old cookies also empties the session. The saved Home stays while fresh ones come.
+                        if (previousSession?.cookie != null && session.cookie.isNullOrBlank()) {
+                            delay(500.milliseconds)
+                            SignInRenewal.settled()
+                        }
+                        val sameAccount = previousSession?.sameAccountAs(session) == true
+                        if (previousSession != null && !sameAccount) {
                             chipContentCache = emptyMap()
                             chipUpdatedAt = emptyMap()
                             cachedAllContent = null
@@ -642,7 +650,7 @@ class HomeViewModel(
                         loadHomeData(
                             params = selectedChip?.params,
                             browseId = selectedChip?.browseId ?: "FEmusic_home",
-                            isRefresh = true,
+                            isRefresh = !sameAccount,
                         )
                     }
             }
@@ -774,6 +782,7 @@ class HomeViewModel(
                     }
                 }
 
+                SignInRenewal.settled()
                 var primaryContentPublished = false
                 var primaryContinuation: String? = null
                 var primaryContentSnapshot: HomeUiState? = null
@@ -2656,6 +2665,11 @@ internal data class HomeSessionIdentity(
     val regionOverrideActive: Boolean,
 )
 
+/** True when only the cookies were renewed, so what Home shows still fits. */
+internal fun HomeSessionIdentity.sameAccountAs(other: HomeSessionIdentity): Boolean =
+    SignInRenewal.sameAccount(cookie.orEmpty(), other.cookie.orEmpty()) && dataSyncId == other.dataSyncId &&
+        authUser == other.authUser && useLoginForBrowse == other.useLoginForBrowse && regionOverrideActive == other.regionOverrideActive
+
 internal fun InnerTube.SessionSnapshot.homeSessionIdentity(): HomeSessionIdentity =
     HomeSessionIdentity(
         cookie = cookie,
@@ -2800,9 +2814,10 @@ internal fun InnerTube.SessionSnapshot.homeCacheSessionKey(): String =
             Json
                 .encodeToString(
                     listOf(
-                        cookie,
+                        // Renewed cookies belong to the same account, so its saved Home still fits.
+                        cookie?.let { SignInRenewal.accountKey(it) ?: it },
                         visitorData.takeUnless {
-                            regionOverrideActive
+                            regionOverrideActive || cookie?.let(SignInRenewal::accountKey) != null
                         },
                         dataSyncId,
                         delegatedSessionId,

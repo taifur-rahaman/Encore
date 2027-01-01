@@ -582,6 +582,19 @@ tasks.named<Test>("desktopTest") {
     )
 }
 
+// Encore: tests never read or write the listener's own settings, sign-in or logs.
+tasks.withType<Test>().configureEach {
+    listOf("CONFIG", "STATE", "CACHE").forEach { kind ->
+        environment(
+            "XDG_${kind}_HOME",
+            layout.buildDirectory
+                .dir("test-data/xdg-${kind.lowercase()}")
+                .get()
+                .asFile.absolutePath,
+        )
+    }
+}
+
 compose.resources {
     packageOfResClass = "com.metrolist.shared.generated.resources"
     publicResClass = true

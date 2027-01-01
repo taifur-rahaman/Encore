@@ -1,5 +1,8 @@
 package com.metrolist.shared.encore
 
+import com.metrolist.shared.cast.CastState
+import com.metrolist.shared.deviceconnect.DeviceConnectManager
+import com.metrolist.shared.ui.components.ConnectedDevicesContent
 import com.metrolist.shared.ui.screens.libraryContentText
 import com.metrolist.shared.ui.screens.LibraryContent
 import com.metrolist.shared.ui.screens.LibraryAutoPlaylist
@@ -81,6 +84,7 @@ import java.util.concurrent.Executors
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Draws every Encore screen. With `ENCORE_SHOTS` set it also saves pictures, using the play logs in `ENCORE_SYNC_DIR`. */
@@ -190,6 +194,33 @@ class EncoreScreensTest {
         }
     }
 
+    @Test fun connectedDevices() {
+        val peer =
+            DeviceConnectManager.PeerDevice("phone1", "Acme X100", "192.168.0.2", 1, DeviceConnectManager.PeerState.CONNECTED, "Acme X100")
+        val state =
+            DeviceConnectManager.State(
+                enabled = true,
+                localDeviceId = "pc1",
+                localDeviceName = "My PC",
+                peers = listOf(peer),
+                pairedDevices =
+                    listOf(
+                        DeviceConnectManager.PairedDevice("phone1", peer.name, peer.model),
+                        DeviceConnectManager.PairedDevice("tab1", "Old tablet", "Tablet"),
+                    ),
+            )
+        EncoreStore.devices.value = listOf(SeenDevice("log1", "X100", "android", 0))
+        try {
+            EncoreDeviceNames.give(peer, "  My   phone ")
+            assertEquals("My phone", EncoreDeviceNames.given.value["phone1"])
+            assertEquals("My phone", EncoreDeviceNames.given.value["log1"])
+            draw("connected-devices", 400, 900, 1f) { ConnectedDevicesContent(emptyList(), CastState(), {}, {}, {}, deviceState = state) }
+        } finally {
+            EncoreDeviceNames.give(peer, "")
+        }
+        assertTrue(EncoreDeviceNames.given.value.isEmpty())
+    }
+
     @Test fun selfBuildingPlaylists() {
         load()
         EncorePlaylist.entries.forEach { playlist ->
@@ -259,7 +290,8 @@ class EncoreScreensTest {
         val folder = System.getenv("ENCORE_SYNC_DIR")?.let(::File)
         val songs =
             if (folder == null) {
-                (1..12).map { PlayedSong("s$it", "Song $it", listOf(PlayedArtist("Artist $it"))) }
+                // The spotlight only shows what has a cover.
+                (1..12).map { PlayedSong("s$it", "Song $it", listOf(PlayedArtist("Artist $it")), art = "cover$it") }
             } else {
                 PlayLog(File(shots ?: folder, "yt-log").apply { deleteRecursively() }, "viewer").also { it.sync(DirectoryPlayFolder(folder)) }.all().map { it.song }.distinctBy { it.id }
             }

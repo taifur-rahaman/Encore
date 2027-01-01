@@ -5,12 +5,15 @@ internal class DeviceConnectEndpoints {
     private val candidates = mutableMapOf<String, MutableList<DiscoveredDevice>>()
     private val authenticatedIds = mutableSetOf<String>()
 
-    fun discover(device: DiscoveredDevice) {
+    /** True when [device] was not known at this address. */
+    fun discover(device: DiscoveredDevice): Boolean {
         val endpoints = candidates.getOrPut(device.deviceId) { mutableListOf() }
         val index = endpoints.indexOfFirst { it.host == device.host && it.port == device.port }
         if (index >= 0) {
             endpoints[index] = device
-        } else if (endpoints.size < 8) {
+            return false
+        }
+        if (endpoints.size < 8) {
             // Prefer IPv4 on discovery: link-local IPv6 records can be unreachable without the right interface scope.
             // An authenticated endpoint keeps the head; failed() still rotates candidates afterwards.
             val firstIpv6 = endpoints.indexOfFirst { ':' in it.host }
@@ -20,7 +23,9 @@ internal class DeviceConnectEndpoints {
             } else {
                 endpoints.add(device)
             }
+            return true
         }
+        return false
     }
 
     fun authenticated(peer: DeviceConnectManager.PeerDevice) {

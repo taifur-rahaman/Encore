@@ -5,6 +5,7 @@ package com.metrolist.shared.encore
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.history
 import com.metrolist.shared.db.syncYouTubeHistory
+import com.metrolist.shared.deviceconnect.getDefaultDeviceName
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.utils.Logger
 import kotlinx.coroutines.CoroutineScope
@@ -103,6 +104,7 @@ class EncoreLog(
         }
 
     private var announced = 0L
+    private var announcedName = ""
 
     private fun sync() {
         val target = folder()
@@ -114,8 +116,10 @@ class EncoreLog(
         runCatching {
             val now = System.currentTimeMillis()
             // Often enough to look alive, rarely enough not to keep Syncthing busy.
-            if (now - announced > ANNOUNCE_EVERY_MS) {
-                log.announce(target, SeenDevice(device.id, device.name, device.platform, now))
+            val name = Settings.shared.deviceConnectDeviceName.ifBlank { getDefaultDeviceName() }
+            if (now - announced > ANNOUNCE_EVERY_MS || name != announcedName) {
+                log.announce(target, SeenDevice(device.id, name, device.platform, now))
+                announcedName = name
                 announced = now
             }
             log.sync(target)

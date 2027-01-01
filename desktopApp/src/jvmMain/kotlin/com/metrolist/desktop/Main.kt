@@ -1340,6 +1340,7 @@ private fun runDesktopApp(args: Array<String>) {
                 PlayerState.refreshHistory()
             }
         }
+        if (OsUtil.isWindows) SignInRenewal.keepFresh()
         AuthState.loadSession()
         PlayerState.onDependenciesReady()
         if (!settings.credentialsPending || (!isLinux && !OsUtil.isMac)) {

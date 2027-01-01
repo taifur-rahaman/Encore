@@ -920,7 +920,9 @@ class Settings(
     // Encore: on from the start, so the phone and the PC find each other.
     var deviceConnectEnabled by preference(true)
     var encorePairingDismissed by preference("")
+    var encoreDeviceNames by preference("")
     var encoreSidePanel by preference(true)
+    var encoreSignInFreshAt by preference(0L)
     var deviceConnectDeviceId by preference("")
     var deviceConnectDeviceName by preference("")
     var deviceConnectPairedDevices by preference("")
@@ -1669,6 +1671,8 @@ class Settings(
                     IosCustomFontNameKey,
                     IosCustomFontRevisionKey,
                     "deviceConnectEnabled",
+                    "encoreDeviceNames",
+                    "encoreSignInFreshAt",
                     DeviceConnectExperimentalEnabledKey,
                     RemoteApiEnabledKey,
                     RemoteApiMcpEnabledKey,

@@ -231,7 +231,8 @@ actual class DeviceDiscoveryController actual constructor(
                                 )
                                 return
                             }
-                    val deviceId = info.getPropertyString(DEVICE_CONNECT_DEVICE_ID_TXT_KEY).orEmpty()
+                    val sentId = info.getPropertyString(DEVICE_CONNECT_DEVICE_ID_TXT_KEY).orEmpty()
+                    val deviceId = if (sentId.isBlank() && !allowFetch) deviceConnectIdFromServiceName(event.name) else sentId
                     if (deviceId == localDeviceId && deviceId.isNotBlank()) return
                     if (deviceId.isBlank() && allowFetch) {
                         // A lookup can emit another incomplete callback, even after it returns.
@@ -273,14 +274,17 @@ actual class DeviceDiscoveryController actual constructor(
                         )
                         return
                     }
+                    val known = devicesById[deviceId].takeIf { sentId.isBlank() }
                     val device =
                         DiscoveredDevice(
                             serviceName = event.name,
                             deviceId = deviceId,
-                            deviceName = deviceConnectNameFromTxtRecord(info::getPropertyString),
+                            deviceName =
+                                deviceConnectNameFromTxtRecord(info::getPropertyString)
+                                    .ifBlank { known?.deviceName ?: "Another device" },
                             host = host,
                             port = info.port,
-                            deviceType = deviceConnectTypeFromTxtRecord(info::getPropertyString),
+                            deviceType = known?.deviceType ?: deviceConnectTypeFromTxtRecord(info::getPropertyString),
                         )
                     Logger.d(LOG_TAG, "mDNS resolved ${event.name} -> $host:${info.port} (deviceId=$deviceId)")
                     val changed =

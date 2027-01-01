@@ -66,6 +66,8 @@ The listening data in these pictures is made up.
 - Lyrics with translation and romanization
 - Last.fm and ListenBrainz scrobbling
 
+What is new in each version: [CHANGELOG.md](CHANGELOG.md)
+
 ## Install
 
 **Windows**

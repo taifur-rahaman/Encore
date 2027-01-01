@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -26,10 +28,12 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,10 +52,12 @@ import com.metrolist.shared.cast.CastState
 import com.metrolist.shared.deviceconnect.DcSyncState
 import com.metrolist.shared.deviceconnect.DeviceConnectManager
 import com.metrolist.shared.deviceconnect.DeviceConnectPlaybackStatus
+import com.metrolist.shared.encore.EncoreDeviceNames
 import com.metrolist.shared.encore.EncoreRemote
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.generated.resources.available_devices
+import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.connected_devices
 import com.metrolist.shared.generated.resources.device_connect_default_device
 import com.metrolist.shared.generated.resources.device_connect_default_device_description
@@ -66,6 +72,7 @@ import com.metrolist.shared.generated.resources.no_device_connected
 import com.metrolist.shared.generated.resources.no_device_found
 import com.metrolist.shared.generated.resources.no_other_devices_nearby
 import com.metrolist.shared.generated.resources.none
+import com.metrolist.shared.generated.resources.save
 import com.metrolist.shared.generated.resources.scrobble_connecting
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.DropdownMenu
@@ -91,6 +98,14 @@ fun ConnectedDevicesContent(
     onOpenIntegrations: (() -> Unit)? = null,
     closeButtonModifier: Modifier = Modifier,
 ) {
+    val names by EncoreDeviceNames.given.collectAsState()
+    var renaming by remember { mutableStateOf<Renaming?>(null) }
+
+    fun nameOf(peer: DeviceConnectManager.PeerDevice) = names[peer.id] ?: peer.name
+
+    fun rename(peer: DeviceConnectManager.PeerDevice) {
+        renaming = Renaming(nameOf(peer), peer.name) { EncoreDeviceNames.give(peer, it) }
+    }
     val activeCast = castState.device.takeIf { Settings.shared.castEnabled && castState.status != CastConnectionStatus.DISCONNECTED }
     val availableCast = devices.filter { Settings.shared.castEnabled && it.id != activeCast?.id }
     val peers = deviceState?.peers.orEmpty().filter { it.state == DeviceConnectManager.PeerState.CONNECTED }
@@ -152,13 +167,14 @@ fun ConnectedDevicesContent(
                     }
                     activePeer?.let { peer ->
                         ConnectedDeviceRow(
-                            name = peer.name,
+                            name = nameOf(peer),
                             subtitle = stringResource(Res.string.app_name),
                             icon = MetrolistIcons.Outlined.Devices,
                             index = count - 1,
                             count = count,
                             connected = true,
                             onClick = EncoreRemote::leave,
+                            onRename = { rename(peer) },
                         )
                         OtherDeviceVolume(Modifier.padding(horizontal = 16.dp))
                     }
@@ -198,17 +214,18 @@ fun ConnectedDevicesContent(
                     availablePeers.forEachIndexed { index, peer ->
                         val follows = peer.id in syncState.controllerIds
                         ConnectedDeviceRow(
-                            peer.name,
+                            nameOf(peer),
                             if (follows) "Tap to play there" else "Tap to control it from here",
                             MetrolistIcons.Outlined.Devices,
                             index + availableCast.size,
                             count,
                             enabled = !castState.isConnected && castState.status != CastConnectionStatus.CONNECTING,
                             onClick = { if (follows) EncoreRemote.moveTo(peer.id) else EncoreRemote.control(peer.id) },
+                            onRename = { rename(peer) },
                         )
                         if (!follows && activePeer == null) {
                             TextButton(onClick = { EncoreRemote.moveTo(peer.id) }, shapes = ButtonDefaults.shapes()) {
-                                Text("Play this device's music on ${peer.name}")
+                                Text("Play this device's music on ${nameOf(peer)}")
                             }
                         }
                     }
@@ -222,6 +239,43 @@ fun ConnectedDevicesContent(
         if (syncState.error != null || syncState.controllerIds.isNotEmpty()) DeviceConnectPlaybackStatus(syncState)
         if (deviceState != null) {
             val pairedDevices = deviceState.pairedDevices
+            val away = pairedDevices.filter { paired -> peers.none { it.id == paired.deviceId } }
+            if (away.isNotEmpty()) {
+                DeviceSectionTitle("Not connected right now")
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    away.forEachIndexed { index, device ->
+                        val name = names[device.deviceId] ?: device.deviceName
+                        ConnectedDeviceRow(
+                            name,
+                            "Open Encore there to connect",
+                            MetrolistIcons.Outlined.Devices,
+                            index,
+                            away.size,
+                            enabled = false,
+                            onClick = {},
+                            onRename = {
+                                renaming =
+                                    Renaming(name, device.deviceName) {
+                                        EncoreDeviceNames.give(device.deviceId, device.deviceName, device.model, it)
+                                    }
+                            },
+                        )
+                    }
+                }
+            }
+            if (deviceState.localDeviceName.isNotBlank()) {
+                DeviceSectionTitle(stringResource(Res.string.device_connect_this_device_label))
+                ConnectedDeviceRow(
+                    deviceState.localDeviceName,
+                    "The name your other devices see",
+                    MetrolistIcons.Outlined.Devices,
+                    0,
+                    1,
+                    enabled = false,
+                    onClick = {},
+                    onRename = { renaming = Renaming(deviceState.localDeviceName, null, EncoreRemote::renameThisDevice) },
+                )
+            }
             if (pairedDevices.isNotEmpty()) {
                 var defaultDeviceId by Settings.shared::deviceConnectDefaultDeviceId
                 var showDefaults by remember { mutableStateOf(false) }
@@ -233,7 +287,7 @@ fun ConnectedDevicesContent(
                 )
                 Box {
                     TextButton(onClick = { showDefaults = true }, shapes = ButtonDefaults.shapes()) {
-                        Text(pairedDevices.firstOrNull { it.deviceId == defaultDeviceId }?.deviceName ?: stringResource(Res.string.none))
+                        Text(pairedDevices.firstOrNull { it.deviceId == defaultDeviceId }?.let { names[it.deviceId] ?: it.deviceName } ?: stringResource(Res.string.none))
                     }
                     DropdownMenu(expanded = showDefaults, onDismissRequest = { showDefaults = false }) {
                         DropdownMenuItem(
@@ -245,7 +299,7 @@ fun ConnectedDevicesContent(
                         )
                         pairedDevices.forEach { device ->
                             DropdownMenuItem(
-                                text = { Text(device.deviceName) },
+                                text = { Text(names[device.deviceId] ?: device.deviceName) },
                                 onClick = {
                                     defaultDeviceId = device.deviceId
                                     showDefaults = false
@@ -278,6 +332,50 @@ fun ConnectedDevicesContent(
         }
         Spacer(Modifier.height(8.dp))
     }
+    renaming?.let { RenameDeviceDialog(it) { renaming = null } }
+}
+
+/** [ownName] is what another device calls itself; null when renaming this device. */
+private class Renaming(
+    val name: String,
+    val ownName: String?,
+    val save: (String) -> Unit,
+)
+
+@Composable
+private fun RenameDeviceDialog(
+    renaming: Renaming,
+    onDone: () -> Unit,
+) {
+    val text = remember(renaming) { TextFieldState(renaming.name) }
+    val save = {
+        renaming.save(text.text.toString())
+        onDone()
+    }
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(if (renaming.ownName == null) "Rename this device" else "Rename device") },
+        text = {
+            OutlinedTextField(
+                state = text,
+                supportingText = {
+                    Text(
+                        renaming.ownName?.let { "Shown on this device. Leave it empty to go back to $it." }
+                            ?: "Shown on your other devices. Leave it empty for the default name.",
+                    )
+                },
+                lineLimits = TextFieldLineLimits.SingleLine,
+                onKeyboardAction = { save() },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = save, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDone, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) }
+        },
+    )
 }
 
 @Composable
@@ -335,6 +433,7 @@ private fun ConnectedDeviceRow(
     connected: Boolean = false,
     connecting: Boolean = false,
     enabled: Boolean = true,
+    onRename: (() -> Unit)? = null,
 ) {
     Surface(
         onClick = onClick,
@@ -362,6 +461,11 @@ private fun ConnectedDeviceRow(
             Column(Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            onRename?.let {
+                IconButton(onClick = it, shapes = IconButtonDefaults.shapes()) {
+                    Icon(MetrolistIcons.Outlined.Edit, "Rename $name", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             if (connecting) LoadingIndicator(Modifier.size(20.dp))
             if (connected) {
